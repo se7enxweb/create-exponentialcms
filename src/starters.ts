@@ -129,7 +129,7 @@ function packageJson(o: StarterOptions): string {
       dependencies.push(['next', v.next], ['react', v.react], ['react-dom', v['react-dom']], ['server-only', v['server-only']]);
       devDependencies.push(['@types/react', v['@types/react']], ['@types/react-dom', v['@types/react-dom']]);
       scripts = [['dev', 'next dev'], ['build', 'next build'], ['start', 'next start'], ['typecheck', 'next typegen && tsc --noEmit']];
-      engine = '>=20.9.0';
+      engine = '>=22.0.0';
       break;
     case 'nuxt':
       dependencies.push(['nuxt', v.nuxt], ['vue', v.vue], ['vue-router', v['vue-router']]);
@@ -230,7 +230,10 @@ EXPONENTIAL_READ_KEY=
 # The signing secret of the webhook end point in Exponential (Setup, Webhooks; exp:graphql:webhooks --add shows it
 # once). /api/revalidate answers 503 until it is set, and 401 to every request it does not sign.
 EXPONENTIAL_WEBHOOK_SECRET=
-${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
+${o.framework === 'nuxt' ? `# Optional: the key that signs the preview cookie (any long random text). Empty: one derived from
+# EXPONENTIAL_WEBHOOK_SECRET; with neither, /api/preview answers 503.
+EXPONENTIAL_PREVIEW_SECRET=
+` : ''}${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
 EXPONENTIAL_SECTION_ID=
 ` : ''}
 # Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
@@ -244,7 +247,7 @@ EXPONENTIAL_URL=${o.url}
 EXPONENTIAL_SITEACCESS=${o.siteaccess}
 EXPONENTIAL_READ_KEY=
 EXPONENTIAL_WEBHOOK_SECRET=
-${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}`;
+${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}`;
 }
 
 const TSCONFIG_AI = `${JSON.stringify(
@@ -404,8 +407,13 @@ An editor opens \`/api/preview?token=<preview token>&to=/news/hello-world\`. The
 SameSite=Lax cookie for ten minutes and redirects to \`to\`, a path of this site only (another host, \`//host\` or
 \`/\\host\` lead to \`/\`). While the cookie is there, the page shows the draft and is sent \`Cache-Control: private,
 no-store\` without cache tags, so no shared cache keeps it. \`/api/preview/exit?to=/path\` removes the cookie.
-${o.framework === 'next' ? `The route also switches Next.js draft mode on, and \`src/proxy.ts\` renders requests with the cookie from
-\`/exp-draft\`; Next.js marks its draft cookie Secure, so preview over https (or on localhost).
+${o.framework === 'next' ? `The route also switches Next.js draft mode on (a cookie Next.js signs), and \`src/proxy.ts\` renders requests
+with both cookies from \`/exp-draft\` (a reserved path of this app); without draft mode \`/exp-draft\` answers 404 and a
+made-up \`exp_preview\` cookie gets the cached page. Next.js marks its draft cookie Secure, so preview over https (or
+on localhost).
+` : ''}${o.framework === 'nuxt' ? `The route also sets \`exp_preview_sig\`, an HMAC of the token with a key of this server
+(\`EXPONENTIAL_PREVIEW_SECRET\`, or derived from the webhook secret): \`/api/page\` bypasses its cache only for a signed
+token, so a made-up cookie gets the cached page and costs no request to the site.
 ` : ''}
 ## Security
 

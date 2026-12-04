@@ -28,7 +28,7 @@ read key (or none) may be used.
 | Preview | `/api/preview`, draft mode, `src/proxy.ts` | `/api/preview` | `/api/preview` | `/api/preview` |
 | Generated types | `src/exponential/types.ts` | `shared/exponential/types.ts` | `src/lib/exponential/types.ts` | `src/exponential/types.ts` |
 | Typecheck | `next typegen && tsc` | `nuxt typecheck` (vue-tsc) | `svelte-check` | `astro check` |
-| Node.js | 20.9+ | 22.22.3+ or 24.15+ | 22.17+ | 22.23.4+ |
+| Node.js | 22+ | 22.22.3+ or 24.15+ | 22.17+ | 22.23.4+ |
 
 All four: TypeScript 6 in strict mode, every Exponential variable read on the server only, a home page and a
 catch-all page by URL alias (name, rich text, image alias, the children as links, 404 for an unknown alias), the

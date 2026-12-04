@@ -50,6 +50,11 @@ cookie `exp_preview` and redirects to a path of this site. With the cookie, `/ap
 or into the cache), and the page is sent `Cache-Control: private, no-store` without `Cache-Tag`. `useFetch` forwards
 the cookie on the server (`useRequestHeaders(['cookie'])`). `/api/preview/exit` removes it.
 
+The route also sets `exp_preview_sig`, an HMAC of the token with a key of this server (`EXPONENTIAL_PREVIEW_SECRET`,
+or one derived from `EXPONENTIAL_WEBHOOK_SECRET`; with neither the preview route answers 503). `/api/page` bypasses
+its cache only for a token with a valid signature: a made-up cookie gets the cached page and costs no request to the
+site.
+
 ## Production
 
 ```sh
@@ -70,3 +75,4 @@ npm start            # node --env-file-if-exists=.env .output/server/index.mjs (
 | `Cannot find name 'process'` in your own server code | `@types/node` is a dev dependency of the starter: run `npm install` |
 | Pages stay old after a change | the webhook end point or its secret; or several instances with the memory storage |
 | The engine warning on install | Node.js older than 22.22.3: update |
+| A page answers 502 | the site could not be read (down, 5xx, network); the server log has the error |

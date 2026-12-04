@@ -7,12 +7,16 @@ import type { PageResponse } from '#shared/exponential/view';
 const route = useRoute();
 const segments = ([] as string[]).concat(route.params.path ?? []);
 const alias = segments.join('/');
-const { data } = await useFetch<PageResponse>('/api/page', {
+const { data, error } = await useFetch<PageResponse>('/api/page', {
   key: `exp-page:${alias}`,
   query: { alias },
   // the preview cookie, on the server, so a draft is rendered for the editor who has it
   headers: useRequestHeaders(['cookie']),
 });
+if (error.value) {
+  // the site could not be read: an error of the server, never a 404 for a page that may exist
+  throw createError({ statusCode: 502, statusMessage: 'The site could not be read', fatal: true });
+}
 const response = data.value;
 if (!response?.page) {
   throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true });

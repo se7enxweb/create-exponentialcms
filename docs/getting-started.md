@@ -113,7 +113,7 @@ placeholder and the app runs anyway. Every starter has a home page and a page pe
 image alias, the children as links; 404 for an unknown alias), `/api/revalidate` for Exponential's webhooks (HMAC
 checked over the raw body), and `/api/preview?token=...&to=/path` for drafts (HttpOnly cookie, pages sent `private,
 no-store`). All Exponential variables are read on the server only; see `.env.example` in the app. The starters need
-newer Node.js versions than the SPAs: Next.js 20.9+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ (24 works for all).
+newer Node.js versions than the SPAs: Next.js 22+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ (24 works for all).
 
 ## Keys
 

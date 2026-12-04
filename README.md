@@ -133,7 +133,7 @@ options.
 |---|---|---|
 | Node.js (the command) | 20, 22, 24 | 20, 22, 24 |
 | Node.js (the apps; Vite 8) | 20.19+, 22.12+, 24; 22.18+ with `--webhooks` or `--ai-tools` | 22 (end to end) |
-| Node.js (the starters) | Next.js 20.9+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ | 24 (end to end) |
+| Node.js (the starters) | Next.js 22+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ | 24 and 22 (22.23 for Nuxt, SvelteKit, Astro; end to end) |
 | Next.js, Nuxt, SvelteKit, Astro | 16 (App Router), 4, 3 (Svelte 5), 7 | the same |
 | Vite | 8 (the templates); the code runs on Vite 6 and 7 too | 8 |
 | React | 19 (`@exponentialcms/react` supports 18+) | 19 |

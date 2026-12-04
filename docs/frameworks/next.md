@@ -27,8 +27,8 @@ your own use its address: `--url https://www.example.com`.
 |---|---|
 | `src/app/[[...path]]/page.tsx` | every published page: `/` is the content at the URL alias `''`, `/news/hello-world` the one at `news/hello-world` |
 | `src/app/not-found.tsx` | the 404 page of an unknown alias |
-| `src/app/exp-draft/[[...path]]/page.tsx` | the draft of a page, for a request with the preview cookie |
-| `src/proxy.ts` | sends requests with the preview cookie to `/exp-draft` (same address in the browser) |
+| `src/app/exp-draft/[[...path]]/page.tsx` | the draft of a page, only in Next.js draft mode (404 otherwise) |
+| `src/proxy.ts` | sends requests with the preview cookie and the draft-mode cookie to `/exp-draft` (same address in the browser) |
 | `src/app/api/revalidate/route.ts` | Exponential's webhook: `revalidateTag()` for the tags of a change |
 | `src/app/api/preview/route.ts`, `exit/route.ts` | enter and leave a preview |
 | `src/exponential/client.ts` | the client, `server-only`, from `EXPONENTIAL_URL`, `EXPONENTIAL_SITEACCESS`, `EXPONENTIAL_READ_KEY` |
@@ -60,8 +60,10 @@ Several instances: the Next.js cache is per instance unless you configure a shar
    `createPreviewToken`; Exponential's preview links carry it).
 2. The route checks the token with the site, switches Next.js draft mode on, sets the `exp_preview` cookie (HttpOnly,
    SameSite=Lax, ten minutes) and redirects to `to`, a path of this site only.
-3. `src/proxy.ts` sees the cookie and renders the request from `/exp-draft`: the draft that the token names when it
-   is the content at that alias, else the published page. Next.js sends `Cache-Control: private, no-cache,
+3. `src/proxy.ts` sees both cookies (`exp_preview` and Next.js's own `__prerender_bypass`) and renders the request
+   from `/exp-draft`: the draft that the token names when it is the content at that alias, else the published page.
+   `/exp-draft` answers 404 unless draft mode is on (Next.js signs its cookie), so a made-up `exp_preview` cookie
+   alone gets the cached page and costs no request to the site. Next.js sends `Cache-Control: private, no-cache,
    no-store` for it and it never enters the cache.
 4. `/api/preview/exit?to=/news/hello-world` turns draft mode off and removes the cookie.
 
@@ -74,8 +76,8 @@ EXPONENTIAL_URL=https://www.example.com npm run build
 npm start            # next start: PORT, -H; reads .env.local too
 ```
 
-Deploy wherever Next.js runs with the Node.js runtime (Cache Components need it). The routes `/api/*` and
-`/exp-draft` are this app's own; content at those aliases in Exponential is shadowed.
+Deploy wherever Next.js runs with the Node.js runtime (Cache Components need it); Node.js 22 or later. `/api/*` and
+`/exp-draft` are **reserved paths** of this app: content at those URL aliases in Exponential is not reachable.
 
 ## Security
 
@@ -94,3 +96,4 @@ Deploy wherever Next.js runs with the Node.js runtime (Cache Components need it)
 | A change does not show | the webhook end point is not registered, or its secret differs (`/api/revalidate` answers 401) |
 | Type errors after `npm run codegen` | your site has other classes than `article`, `folder`, `image`: change the fragments in `content.ts` |
 | A preview shows the published page | the token names another content than the page, or it expired (ten minutes by default) |
+| Every page answers 404 during a preview after a new deployment | each build signs draft mode anew: open `/api/preview/exit`, then the preview link again |

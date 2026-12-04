@@ -144,11 +144,26 @@ test('every starter: the webhook route verifies the signature over the raw body;
   const next = render('next');
   assert.match(file(next, 'src/app/[[...path]]/page.tsx'), /'use cache';[\s\S]*cacheTag\(\.\.\.tagsOf\(loaded\)\)/);
   assert.match(file(next, 'src/app/[[...path]]/page.tsx'), /export const ensureStatic = 'navigation';/);
-  assert.match(file(next, 'src/proxy.ts'), /has: \[\{ type: 'cookie', key: 'exp_preview' \}\]/);
+  // the proxy needs the token and Next.js draft mode; it leaves out the API, /exp-draft itself, assets and files
+  assert.match(file(next, 'src/proxy.ts'), /\{ type: 'cookie', key: 'exp_preview' \},\s*\{ type: 'cookie', key: '__prerender_bypass' \}/);
+  assert.ok(file(next, 'src/proxy.ts').includes(String.raw`'/((?!api/|exp-draft(?:/|$)|_next/|favicon\\.ico|.*\\.[a-z0-9]+$).*)'`));
+  assert.match(file(next, 'src/app/exp-draft/[[...path]]/page.tsx'), /if \(!\(await draftMode\(\)\)\.isEnabled\) notFound\(\);\n  return \(\n    <Suspense/);
+  assert.equal(next.some((f) => f.path === 'next-env.d.ts'), false, 'next-env.d.ts is generated and ignored, as in the Next.js default');
+  assert.match(file(next, '.gitignore'), /^next-env\.d\.ts$/m);
   assert.match(file(next, 'src/app/api/revalidate/route.ts'), /revalidateTag\(tag, \{ expire: 0 \}\)/);
   assert.match(file(next, 'next.config.ts'), /cacheComponents: true/);
-  // Nuxt: the Nitro storage tag index
-  assert.match(file(render('nuxt'), 'server/api/page.get.ts'), /tagIndex\(\)\.remember\(key, loaded\.cacheTags\)/);
+  // Nuxt: the Nitro storage tag index; the cache is bypassed only for a preview cookie this server signed; 502 when
+  // the site cannot be read
+  const nuxt = render('nuxt');
+  const page = file(nuxt, 'server/api/page.get.ts');
+  assert.match(page, /tagIndex\(\)\.remember\(key, loaded\.cacheTags\)/);
+  assert.match(page, /verifiedPreviewToken\(getCookie\(event, PREVIEW_COOKIE\), getCookie\(event, PREVIEW_SIGNATURE_COOKIE\)\)/);
+  assert.match(page, /statusCode: 502/);
+  assert.match(file(nuxt, 'server/exponential/preview.ts'), /timingSafeEqual/);
+  assert.match(file(nuxt, 'server/api/preview.get.ts'), /PREVIEW_SIGNATURE_COOKIE/);
+  assert.match(file(nuxt, 'server/api/preview/exit.get.ts'), /PREVIEW_SIGNATURE_COOKIE\}=; Path=\/; HttpOnly; SameSite=Lax; Max-Age=0/);
+  assert.match(file(nuxt, 'app/pages/[...path].vue'), /if \(error\.value\) \{[\s\S]*statusCode: 502/);
+  assert.match(file(nuxt, '.env.example'), /^EXPONENTIAL_PREVIEW_SECRET=$/m);
   // SvelteKit: the handle hooks
   assert.match(file(render('sveltekit'), 'src/hooks.server.ts'), /export const handle = exponentialHandle\(\)/);
   // Astro: the content loader with a page size the API accepts, and the tag header
