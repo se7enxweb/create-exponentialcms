@@ -1,7 +1,7 @@
 {
   "name": "create-exponentialcms",
   "version": "1.0.0",
-  "description": "Scaffolds a React or Vue (Vite) app on the Exponential CMS that renders a typed query in about ten lines, and starts Exponential 6 with Velocity in a container for local development.",
+  "description": "Scaffolds an app on the Exponential CMS: a React or Vue (Vite) SPA that renders a typed query in about ten lines, or a full-stack Next.js, Nuxt, SvelteKit or Astro starter with codegen, cache-tag webhooks and draft previews; and starts Exponential 6 with Velocity in a container for local development.",
   "keywords": [
     "exponential",
     "exponential-cms",
@@ -10,6 +10,10 @@
     "vite",
     "react",
     "vue",
+    "nextjs",
+    "nuxt",
+    "sveltekit",
+    "astro",
     "headless",
     "typescript"
   ],
@@ -50,6 +54,7 @@
     "lint": "eslint .",
     "pretest": "node scripts/clean.mjs build-test && tsc -p tsconfig.test.json",
     "test": "node scripts/run-tests.mjs build-test/test",
+    "embed": "node scripts/embed-templates.mjs",
     "e2e": "bash scripts/e2e.sh",
     "e2e:live": "bash scripts/e2e.sh --live",
     "prepare": "npm run build",

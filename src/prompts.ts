@@ -4,7 +4,7 @@
 
 import { createInterface } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
-import { checkDir, checkSiteaccess, checkUrl, DEFAULTS, UsageError, type Framework, type ProjectOptions } from './options.js';
+import { checkDir, checkSiteaccess, checkUrl, DEFAULTS, FRAMEWORKS, isFullStack, UsageError, type Framework, type ProjectOptions } from './options.js';
 
 /** Asks one question and returns the answer (the default when the answer is empty). */
 export type Ask = (question: string, fallback: string) => Promise<string>;
@@ -60,14 +60,24 @@ function yesNo(value: string): boolean {
 export async function askMissing(partial: Partial<ProjectOptions>, ask: Ask): Promise<Partial<ProjectOptions>> {
   const out: Partial<ProjectOptions> = { ...partial };
   out.dir ??= await askChecked(ask, 'Directory', DEFAULTS.dir, checkDir);
-  out.framework ??= await askChecked(ask, 'Framework, react or vue', DEFAULTS.framework, (v): Framework => {
-    if (v === 'react' || v === 'vue') return v;
-    throw new UsageError('answer react or vue');
+  out.framework ??= await askChecked(ask, `Framework: ${FRAMEWORKS.join(', ')} (next, nuxt, sveltekit, astro: full-stack starters)`, DEFAULTS.framework, (v): Framework => {
+    const found = FRAMEWORKS.find((f) => f === v);
+    if (found) return found;
+    throw new UsageError(`answer ${FRAMEWORKS.join(', ')}`);
   });
+  const fullStack = isFullStack(out.framework);
   out.url ??= await askChecked(ask, 'Address of the Exponential site', DEFAULTS.url, checkUrl);
   out.siteaccess ??= await askChecked(ask, 'Siteaccess (empty: the host\'s own)', DEFAULTS.siteaccess, checkSiteaccess);
-  out.codegen ??= await askChecked(ask, 'Generate TypeScript types of the content classes (needs a signed-in key)? y/n', 'n', yesNo);
-  out.webhooks ??= await askChecked(ask, 'Add a webhook receiver that purges a CDN? y/n', 'n', yesNo);
+  out.codegen ??= await askChecked(
+    ask,
+    fullStack
+      ? 'Generate the TypeScript types of the content classes now (needs a signed-in key; else a placeholder)? y/n'
+      : 'Generate TypeScript types of the content classes (needs a signed-in key)? y/n',
+    fullStack ? 'y' : 'n',
+    yesNo,
+  );
+  // the full-stack starters always have their webhook route
+  if (!fullStack) out.webhooks ??= await askChecked(ask, 'Add a webhook receiver that purges a CDN? y/n', 'n', yesNo);
   out.aiTools ??= await askChecked(ask, 'Add the read tools for AI agents? y/n', 'n', yesNo);
   out.install ??= await askChecked(ask, 'Install the dependencies now? y/n', 'y', yesNo);
   return out;

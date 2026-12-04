@@ -1,10 +1,12 @@
 /**
- * The templates: `react-vite` and `vue-vite`, rendered from the options to a list of files (path and text). Pure:
- * nothing here touches the disk, so every combination of options can be tested by its file list.
+ * The templates: `react-vite` and `vue-vite` here, and the full-stack starters `next`, `nuxt`, `sveltekit` and `astro`
+ * (src/starters.ts), rendered from the options to a list of files (path and text). Pure: nothing here touches the
+ * disk, so every combination of options can be tested by its file list.
  */
 
 import { sdkSpec, TOOL_VERSIONS, type SdkPackage } from './sdk.js';
-import type { Framework, PackageManager, ProjectOptions } from './options.js';
+import { isFullStack, type Framework, type PackageManager, type ProjectOptions } from './options.js';
+import { renderStarter, STARTERS } from './starters.js';
 
 /** One file of a new app: a path relative to the app's directory (always `/`), and its text. */
 export interface ProjectFile {
@@ -18,6 +20,11 @@ export type TemplateOptions = Omit<ProjectOptions, 'dir' | 'install'>;
 /** Where the generated content types go. */
 export const CONTENT_TYPES_FILE = 'src/content-types.ts';
 
+/** Where the generated content types go: `src/content-types.ts` in react and vue; the starters' own place otherwise. */
+export function contentTypesFile(framework: Framework): string {
+  return isFullStack(framework) ? STARTERS[framework].typesFile : CONTENT_TYPES_FILE;
+}
+
 /**
  * Renders a template: every file of the new app, sorted by path.
  *
@@ -29,6 +36,12 @@ export const CONTENT_TYPES_FILE = 'src/content-types.ts';
  * ```
  */
 export function renderProject(options: TemplateOptions): ProjectFile[] {
+  const sort = (files: ProjectFile[]): ProjectFile[] => files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const { framework } = options;
+  if (isFullStack(framework)) {
+    // the AI tools of a starter read the server's variables only
+    return sort(renderStarter({ ...options, framework }, AI_TOOLS_TS.replace(" ?? process.env['VITE_EXPONENTIAL_URL']", '')));
+  }
   const files: ProjectFile[] = [
     { path: 'package.json', content: packageJson(options) },
     { path: '.gitignore', content: GITIGNORE },
@@ -50,7 +63,7 @@ export function renderProject(options: TemplateOptions): ProjectFile[] {
   if (options.codegen) files.push({ path: CONTENT_TYPES_FILE, content: CONTENT_TYPES_STUB });
   if (options.webhooks) files.push({ path: 'server/revalidate.ts', content: REVALIDATE_TS });
   if (options.aiTools) files.push({ path: 'ai/tools.ts', content: AI_TOOLS_TS });
-  return files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return sort(files);
 }
 
 /**

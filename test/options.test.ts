@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkDir, checkSiteaccess, checkUrl, detectPackageManager, packageName, parseCreateArgs, redact, UsageError } from '../src/options.js';
+import { checkDir, checkSiteaccess, checkUrl, detectPackageManager, FRAMEWORKS, isFullStack, packageName, parseCreateArgs, redact, UsageError } from '../src/options.js';
 
 test('every prompt has a flag', () => {
   const args = parseCreateArgs([
@@ -71,4 +71,10 @@ test('packageName and detectPackageManager', () => {
 
 test('redact hides keys', () => {
   assert.equal(redact('key expk_abc_123 done'), 'key expk_*** done');
+});
+
+test('--framework takes the six templates; next, nuxt, sveltekit and astro are the full-stack starters', () => {
+  for (const framework of FRAMEWORKS) assert.equal(parseCreateArgs(['--framework', framework]).partial.framework, framework);
+  assert.deepEqual(FRAMEWORKS.filter(isFullStack), ['next', 'nuxt', 'sveltekit', 'astro']);
+  assert.throws(() => parseCreateArgs(['--framework', 'gatsby']), /react, vue, next, nuxt, sveltekit, astro/);
 });

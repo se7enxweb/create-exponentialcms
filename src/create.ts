@@ -9,6 +9,7 @@ import { askMissing, type Ask } from './prompts.js';
 import {
   DEFAULTS,
   detectPackageManager,
+  isFullStack,
   packageName,
   parseCreateArgs,
   redact,
@@ -16,7 +17,8 @@ import {
   UsageError,
   type ProjectOptions,
 } from './options.js';
-import { installCommand, renderProject, runCommand, CONTENT_TYPES_FILE } from './templates.js';
+import { contentTypesFile, installCommand, renderProject, runCommand } from './templates.js';
+import { STARTERS } from './starters.js';
 import { prepareTarget, TargetError, writeProject } from './write.js';
 import type { Runner } from './run.js';
 import { VERSION } from './version.js';
@@ -103,7 +105,7 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
   let keyEnv = parsed.keyEnv;
   try {
     if (io.ask && !parsed.yes) {
-      io.out('create-exponentialcms: a React or Vue app on Exponential. Enter takes the value in brackets.\n');
+      io.out('create-exponentialcms: an app on Exponential (React, Vue, Next.js, Nuxt, SvelteKit, Astro). Enter takes the value in brackets.\n');
       partial = await askMissing(partial, io.ask);
       if (partial.codegen && keyEnv === undefined && parsed.keyFile === undefined) {
         const answer = await io.ask('Environment variable that holds a signed-in API key (empty: run codegen later)', io.env['EXPONENTIAL_API_KEY'] ? 'EXPONENTIAL_API_KEY' : '');
@@ -119,14 +121,21 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
   }
 
   const dir = partial.dir ?? DEFAULTS.dir;
+  const framework = partial.framework ?? DEFAULTS.framework;
+  const fullStack = isFullStack(framework);
+  if (fullStack && partial.webhooks === false) {
+    io.err(`create-exponentialcms: the ${framework} starter always has its webhook route (/api/revalidate); --no-webhooks applies to react and vue only\n`);
+    return 2;
+  }
   const options: ProjectOptions = {
     dir,
     name: packageName(dir),
-    framework: partial.framework ?? DEFAULTS.framework,
+    framework,
     url: partial.url ?? DEFAULTS.url,
     siteaccess: partial.siteaccess ?? DEFAULTS.siteaccess,
-    codegen: partial.codegen ?? false,
-    webhooks: partial.webhooks ?? false,
+    // the full-stack starters always carry the types; codegen runs when a key is given (unless --no-codegen)
+    codegen: partial.codegen ?? fullStack,
+    webhooks: fullStack || (partial.webhooks ?? false),
     aiTools: partial.aiTools ?? false,
     packageManager: partial.packageManager ?? DEFAULTS.packageManager,
     sdkSource: partial.sdkSource ?? DEFAULTS.sdkSource,
@@ -155,7 +164,7 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
   try {
     root = await prepareTarget(options.dir, io.cwd);
     const written = await writeProject(root, renderProject(options));
-    io.out(`Wrote ${written.length} files to ${options.dir} (${options.framework}, Vite, TypeScript).\n`);
+    io.out(`Wrote ${written.length} files to ${options.dir} (${isFullStack(options.framework) ? STARTERS[options.framework].title : `${options.framework}, Vite`}, TypeScript).\n`);
   } catch (error) {
     if (error instanceof TargetError) {
       io.err(`create-exponentialcms: ${error.message}\n`);
@@ -176,9 +185,10 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
       code = 1;
     }
   }
+  const typesFile = contentTypesFile(options.framework);
   if (options.codegen) {
     if (installed && key) {
-      io.out(`Generating the content types of ${options.url} into ${CONTENT_TYPES_FILE} ...\n`);
+      io.out(`Generating the content types of ${options.url} into ${typesFile} ...\n`);
       // The key goes to the child in its environment only: never on a command line
       const env = { ...io.env, EXPONENTIAL_API_KEY: key };
       const result = await io.run(pm, pm === 'npm' || pm === 'bun' ? ['run', 'codegen'] : ['codegen'], { cwd: root, env, inherit: false });
@@ -186,12 +196,16 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
         io.out(`${redact((result.stdout.trim() || result.stderr.trim()).split('\n').pop() ?? '')}\n`);
       } else {
         io.err(`create-exponentialcms: the content types could not be generated: ${redact(result.stderr.trim() || result.stdout.trim()).slice(-600)}\n`);
-        io.err(`  ${CONTENT_TYPES_FILE} keeps its placeholder; run: EXPONENTIAL_API_KEY=expk_... ${runCommand(pm, 'codegen')}\n`);
+        io.err(`  ${typesFile} keeps its placeholder; run: EXPONENTIAL_API_KEY=expk_... ${runCommand(pm, 'codegen')}\n`);
         code = 1;
       }
     } else {
-      io.out(`The content types: ${CONTENT_TYPES_FILE} is a placeholder until you run, with a key of a signed-in user,\n  EXPONENTIAL_API_KEY=expk_... ${runCommand(pm, 'codegen')}\n`);
+      io.out(
+        `The content types: ${typesFile} is a placeholder${fullStack ? ' (the classes of a standard install: folder, article, image, user; the app compiles and runs with it)' : ''} until you run, with a key of a signed-in user,\n  EXPONENTIAL_API_KEY=expk_... ${runCommand(pm, 'codegen')}\n`,
+      );
     }
+  } else if (fullStack) {
+    io.out(`The content types: ${typesFile} is a placeholder (a standard install's classes) until you run EXPONENTIAL_API_KEY=expk_... ${runCommand(pm, 'codegen')}\n`);
   }
 
   const cd = relative(io.cwd, root) || '.';
@@ -199,6 +213,11 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
   if (cd !== '.') io.out(`  cd ${/\s/.test(cd) ? JSON.stringify(cd) : cd}\n`);
   if (!installed) io.out(`  ${installCommand(pm)}\n`);
   io.out(`  ${runCommand(pm, 'dev')}\n`);
-  io.out(`\nOpen http://localhost:5173: the front page of ${options.url} and the content below it.\n`);
+  if (isFullStack(options.framework)) {
+    const starter = STARTERS[options.framework];
+    io.out(`\nOpen ${starter.devUrl}: the front page of ${options.url}, and every content by its URL alias. Set EXPONENTIAL_WEBHOOK_SECRET in ${starter.envFile} for /api/revalidate; README.md has the rest.\n`);
+  } else {
+    io.out(`\nOpen http://localhost:5173: the front page of ${options.url} and the content below it.\n`);
+  }
   return code;
 }

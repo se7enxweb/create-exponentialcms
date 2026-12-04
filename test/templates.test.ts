@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { codegenCommand, installCommand, renderProject, runCommand, type TemplateOptions } from '../src/templates.js';
 import { SDK_COMMITS } from '../src/sdk.js';
-import type { Framework } from '../src/options.js';
+import { FRAMEWORKS, isFullStack, type Framework } from '../src/options.js';
 import { checkRelativePath } from '../src/write.js';
 
 const base: TemplateOptions = {
@@ -14,15 +14,18 @@ const base: TemplateOptions = {
 
 function combinations(): TemplateOptions[] {
   const out: TemplateOptions[] = [];
-  for (const framework of ['react', 'vue'] as Framework[]) {
+  for (const framework of FRAMEWORKS) {
     for (let bits = 0; bits < 8; bits++) {
+      // the full-stack starters always have their webhook route
+      if (isFullStack(framework) && (bits & 2) === 0) continue;
       out.push({ ...base, framework, codegen: (bits & 1) !== 0, webhooks: (bits & 2) !== 0, aiTools: (bits & 4) !== 0 });
     }
   }
   return out;
 }
 const label = (o: TemplateOptions): string =>
-  [o.framework, o.codegen ? 'codegen' : '', o.webhooks ? 'webhooks' : '', o.aiTools ? 'ai-tools' : ''].filter(Boolean).join('+');
+  [o.framework, o.codegen ? 'codegen' : '', o.webhooks && !isFullStack(o.framework) ? 'webhooks' : '', o.aiTools ? 'ai-tools' : ''].filter(Boolean).join('+');
+const spa = (): TemplateOptions[] => combinations().filter((o) => !isFullStack(o.framework));
 
 test('the file list of every framework and option combination matches the snapshot', async () => {
   const lists = Object.fromEntries(combinations().map((o) => [label(o), renderProject(o).map((f) => f.path)]));
@@ -33,7 +36,7 @@ test('the file list of every framework and option combination matches the snapsh
 });
 
 test('every combination: safe paths, valid package.json, no key, only the public key variable', () => {
-  for (const o of combinations()) {
+  for (const o of spa()) {
     for (const source of ['npm', 'github'] as const) {
       const files = renderProject({ ...o, sdkSource: source });
       for (const f of files) {
@@ -127,7 +130,7 @@ test('every pinned commit is a full sha', () => {
 });
 
 test('engines: Node 22.18 when the .ts scripts are included; every enable command names the siteaccess', () => {
-  for (const o of combinations()) {
+  for (const o of spa()) {
     const files = renderProject(o);
     const pkg = JSON.parse(files.find((f) => f.path === 'package.json')?.content ?? '') as { engines: { node: string } };
     const readme = files.find((f) => f.path === 'README.md')?.content ?? '';

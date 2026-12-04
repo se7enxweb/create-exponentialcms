@@ -48,6 +48,10 @@ test('unsafe file names are refused before anything is written', async () => {
   }
   checkRelativePath('.env.local');
   checkRelativePath('src/App.vue');
+  // the route files of the full-stack starters
+  checkRelativePath('src/app/[[...path]]/page.tsx');
+  checkRelativePath('src/routes/[...path]/+page.server.ts');
+  for (const bad of ['a/..', '[..]/../x', 'a/b c', 'a/$x', 'a/x;y']) assert.throws(() => checkRelativePath(bad), TargetError, bad);
   const root = await prepareTarget('app', await tempDir());
   await assert.rejects(writeProject(root, [{ path: 'ok.txt', content: '' }, { path: '../evil', content: '' }]), TargetError);
   await assert.rejects(readFile(join(root, 'ok.txt')), /ENOENT/);

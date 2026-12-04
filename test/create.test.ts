@@ -110,5 +110,34 @@ test('the prompts ask what the command line left open', async () => {
 test('a wrong answer is asked again, then refused', async () => {
   const io = fakeCreateIo(await tempDir(), { ask: async (q, f) => (q.startsWith('Framework') ? 'angular' : f) });
   assert.equal(await runCreate([], io), 2);
-  assert.match(io.stderr.join(''), /react or vue/);
+  assert.match(io.stderr.join(''), /answer react, vue, next, nuxt, sveltekit, astro/);
+});
+
+test('a full-stack starter: codegen on by default, run with the key after the install, into the starter types file', async () => {
+  const cwd = await tempDir();
+  const runner = fakeRunner((call) => (call.args.includes('codegen') ? { stdout: 'wrote src/lib/exponential/types.ts: 4 classes, schema abc\n' } : {}));
+  const io = fakeCreateIo(cwd, { run: runner.run, env: { MY_KEY: KEY } });
+  assert.equal(await runCreate(['site', '--framework', 'sveltekit', '--key-env', 'MY_KEY', '--install', '--yes'], io), 0);
+  assert.deepEqual(runner.calls.map((c) => [c.command, ...c.args]), [['npm', 'install'], ['npm', 'run', 'codegen']]);
+  assert.equal(runner.calls[1]?.options?.env?.['EXPONENTIAL_API_KEY'], KEY);
+  const out = io.stdout.join('');
+  assert.match(out, /\(SvelteKit, TypeScript\)/);
+  assert.match(out, /into src\/lib\/exponential\/types\.ts/);
+  assert.match(out, /Open http:\/\/localhost:5173/);
+  assert.doesNotMatch(out + io.stderr.join(''), new RegExp(KEY));
+  const pkg = JSON.parse(await readFile(join(cwd, 'site', 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+  assert.match(pkg.scripts['codegen'] ?? '', /--out src\/lib\/exponential\/types\.ts$/);
+});
+
+test('a full-stack starter without a key: the placeholder types and what to run; --no-webhooks is refused', async () => {
+  const cwd = await tempDir();
+  const io = fakeCreateIo(cwd);
+  assert.equal(await runCreate(['site', '--framework', 'next', '--yes'], io), 0);
+  assert.match(io.stdout.join(''), /src\/exponential\/types\.ts is a placeholder \(the classes of a standard install/);
+  assert.match(await readFile(join(cwd, 'site', 'src', 'exponential', 'types.ts'), 'utf8'), /A PLACEHOLDER/);
+  assert.match(await readFile(join(cwd, 'site', 'src', 'app', '[[...path]]', 'page.tsx'), 'utf8'), /'use cache'/);
+  assert.match(io.stdout.join(''), /Open http:\/\/localhost:3000/);
+  const refused = fakeCreateIo(await tempDir());
+  assert.equal(await runCreate(['site', '--framework', 'nuxt', '--no-webhooks', '--yes'], refused), 2);
+  assert.match(refused.stderr.join(''), /always has its webhook route/);
 });

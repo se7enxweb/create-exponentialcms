@@ -1,0 +1,431 @@
+/**
+ * The full-stack starters: `next` (Next.js App Router), `nuxt`, `sveltekit` and `astro`. Each renders its pages on
+ * the server from a typed query, caches them by Exponential's cache tags, drops them from `/api/revalidate` on a
+ * signed webhook, shows drafts through `/api/preview`, and carries the generated types of the site. Pure: the static
+ * files come from src/generated/starter-files.ts (embedded from templates/), the rest is made from the options here.
+ */
+
+import { STARTER_FILES } from './generated/starter-files.js';
+import { FULL_STACK_TYPESCRIPT, sdkSpec, TOOL_VERSIONS, type SdkPackage } from './sdk.js';
+import type { FullStackFramework, PackageManager, ProjectOptions } from './options.js';
+
+/** One file of a new app: a path relative to the app's directory (always `/`), and its text. */
+interface File {
+  path: string;
+  content: string;
+}
+
+/** The options a starter reads. */
+export type StarterOptions = Omit<ProjectOptions, 'dir' | 'install' | 'framework'> & { framework: FullStackFramework };
+
+/** What differs between the starters. */
+export interface StarterSpec {
+  /** The framework's name, for messages and the README. */
+  title: string;
+  /** The directory of content.ts (the page query) and, but for nuxt, of the generated types. */
+  contentDir: string;
+  /** Where `npm run codegen` writes the generated types. */
+  typesFile: string;
+  /** The file the scaffolder writes the site's address to (the framework's development server reads it). */
+  envFile: '.env.local' | '.env';
+  /** The address of the development server. */
+  devUrl: string;
+  /** The files of the app that run on the server only (the only ones that may read a server variable). */
+  serverOnly: RegExp;
+}
+
+/** The facts of each starter. */
+export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
+  next: {
+    title: 'Next.js',
+    contentDir: 'src/exponential',
+    typesFile: 'src/exponential/types.ts',
+    envFile: '.env.local',
+    devUrl: 'http://localhost:3000',
+    serverOnly: /^(src\/exponential\/client\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts)$/,
+  },
+  nuxt: {
+    title: 'Nuxt',
+    contentDir: 'server/exponential',
+    typesFile: 'shared/exponential/types.ts',
+    envFile: '.env',
+    devUrl: 'http://localhost:3000',
+    serverOnly: /^(server\/.*|ai\/tools\.ts)$/,
+  },
+  sveltekit: {
+    title: 'SvelteKit',
+    contentDir: 'src/lib/exponential',
+    typesFile: 'src/lib/exponential/types.ts',
+    envFile: '.env.local',
+    devUrl: 'http://localhost:5173',
+    serverOnly: /^(src\/env\.ts|src\/lib\/exponential\/client\.ts|src\/routes\/.*\+(server|page\.server)\.ts|src\/hooks\.server\.ts|ai\/tools\.ts)$/,
+  },
+  astro: {
+    title: 'Astro',
+    contentDir: 'src/exponential',
+    typesFile: 'src/exponential/types.ts',
+    envFile: '.env.local',
+    devUrl: 'http://localhost:4321',
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|ai\/tools\.ts)$/,
+  },
+};
+
+/**
+ * The codegen command of a starter's package.json (URL and siteaccess are checked: no shell characters).
+ *
+ * @example
+ * ```ts
+ * starterCodegenCommand({ framework: 'next', url: 'https://www.example.com', siteaccess: '' });
+ * // 'exponential-codegen --url https://www.example.com --out src/exponential/types.ts'
+ * ```
+ */
+export function starterCodegenCommand(o: Pick<StarterOptions, 'framework' | 'url' | 'siteaccess'>): string {
+  return `exponential-codegen --url ${o.url}${o.siteaccess ? ` --siteaccess ${o.siteaccess}` : ''} --out ${STARTERS[o.framework].typesFile}`;
+}
+
+/**
+ * Renders a full-stack starter: every file, in no particular order (renderProject sorts them).
+ *
+ * @example
+ * ```ts
+ * const files = renderStarter({ name: 'my-site', framework: 'next', url: 'http://localhost:8080', siteaccess: 'site',
+ *   codegen: true, webhooks: true, aiTools: false, packageManager: 'npm', sdkSource: 'npm' }, aiToolsFile);
+ * ```
+ */
+export function renderStarter(o: StarterOptions, aiTools: string): File[] {
+  const spec = STARTERS[o.framework];
+  const files: File[] = Object.entries(STARTER_FILES[o.framework]).map(([path, content]) => ({ path, content }));
+  const typesImport = o.framework === 'nuxt' ? '../../shared/exponential/types' : './types';
+  files.push(
+    { path: `${spec.contentDir}/content.ts`, content: sharedFile('content.ts').replace("from './types';", `from '${typesImport}';`) },
+    { path: spec.typesFile, content: sharedFile('types.ts') },
+    { path: 'package.json', content: packageJson(o) },
+    { path: '.gitignore', content: GITIGNORE },
+    { path: '.env.example', content: envExample(o) },
+    { path: spec.envFile, content: envLocal(o) },
+    { path: 'README.md', content: readme(o) },
+  );
+  if (o.aiTools) {
+    files.push({ path: 'ai/tools.ts', content: aiTools }, { path: 'tsconfig.ai.json', content: TSCONFIG_AI });
+  }
+  return files;
+}
+
+function sharedFile(name: string): string {
+  const text = STARTER_FILES.shared[name];
+  if (text === undefined) throw new Error(`templates/shared/${name} is missing`);
+  return text;
+}
+
+function packageJson(o: StarterOptions): string {
+  const sdk = (name: SdkPackage): [string, string] => [`@exponentialcms/${name}`, sdkSpec(name, o.sdkSource)];
+  const v = TOOL_VERSIONS;
+  const dependencies: [string, string][] = [sdk('client'), sdk('richtext'), sdk(o.framework)];
+  const devDependencies: [string, string][] = [sdk('codegen'), sdk('datatypes'), ['typescript', FULL_STACK_TYPESCRIPT], ['@types/node', v['@types/node']]];
+  let scripts: [string, string][];
+  let engine: string;
+  switch (o.framework) {
+    case 'next':
+      dependencies.push(['next', v.next], ['react', v.react], ['react-dom', v['react-dom']], ['server-only', v['server-only']]);
+      devDependencies.push(['@types/react', v['@types/react']], ['@types/react-dom', v['@types/react-dom']]);
+      scripts = [['dev', 'next dev'], ['build', 'next build'], ['start', 'next start'], ['typecheck', 'next typegen && tsc --noEmit']];
+      engine = '>=20.9.0';
+      break;
+    case 'nuxt':
+      dependencies.push(['nuxt', v.nuxt], ['vue', v.vue], ['vue-router', v['vue-router']]);
+      devDependencies.push(['vue-tsc', v['vue-tsc']]);
+      scripts = [
+        ['dev', 'nuxt dev'],
+        ['build', 'nuxt build'],
+        ['start', 'node --env-file-if-exists=.env .output/server/index.mjs'],
+        ['typecheck', 'nuxt typecheck'],
+        ['postinstall', 'nuxt prepare'],
+      ];
+      engine = '^22.22.3 || ^24.15.0 || >=26.0.0';
+      break;
+    case 'sveltekit':
+      devDependencies.push(
+        ['@sveltejs/adapter-node', v['@sveltejs/adapter-node']],
+        ['@sveltejs/kit', v['@sveltejs/kit']],
+        ['@sveltejs/vite-plugin-svelte', v['@sveltejs/vite-plugin-svelte']],
+        ['svelte', v.svelte],
+        ['svelte-check', v['svelte-check']],
+        ['vite', v.vite],
+      );
+      scripts = [
+        ['dev', 'vite dev'],
+        ['build', 'vite build'],
+        ['start', 'node --env-file-if-exists=.env.local build'],
+        ['typecheck', 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings'],
+      ];
+      engine = '>=22.17.0';
+      break;
+    case 'astro':
+      dependencies.push(['astro', v.astro], ['@astrojs/node', v['@astrojs/node']]);
+      devDependencies.push(['@astrojs/check', v['@astrojs/check']]);
+      scripts = [
+        ['dev', 'astro dev'],
+        ['build', 'astro build'],
+        ['start', 'node --env-file-if-exists=.env.local ./dist/server/entry.mjs'],
+        ['typecheck', 'astro check'],
+      ];
+      engine = '>=22.23.4';
+      break;
+  }
+  scripts.push(['codegen', starterCodegenCommand(o)]);
+  if (o.aiTools) {
+    dependencies.push(sdk('ai-tools'), sdk('query'));
+    scripts.push(['ai', 'node ai/tools.ts']);
+    const typecheck = scripts.find(([name]) => name === 'typecheck');
+    if (typecheck) typecheck[1] += ' && tsc -p tsconfig.ai.json';
+    // the .ts script of --ai-tools runs with Node's type stripping (22.18 and later)
+    if (o.framework === 'next' || o.framework === 'sveltekit') engine = '>=22.18.0';
+  }
+  const sorted = (entries: [string, string][]): Record<string, string> =>
+    Object.fromEntries([...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const pkg = {
+    name: o.name,
+    private: true,
+    version: '0.0.0',
+    type: 'module',
+    engines: { node: engine },
+    scripts: Object.fromEntries(scripts),
+    dependencies: sorted(dependencies),
+    devDependencies: sorted(devDependencies),
+  };
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+const GITIGNORE = `node_modules/
+.env
+*.local
+.DS_Store
+*.tsbuildinfo
+# build output of the frameworks
+.next/
+next-env.d.ts
+.nuxt/
+.output/
+.data/
+.svelte-kit/
+build/
+.astro/
+dist/
+`;
+
+function envExample(o: StarterOptions): string {
+  const file = STARTERS[o.framework].envFile;
+  return `# The variables of this app. Copy this file to ${file} and fill it in (${file} is not committed).
+# Every one of them is read on the SERVER only: none has a public prefix (NEXT_PUBLIC_, NUXT_PUBLIC_, PUBLIC_, VITE_),
+# so none is ever compiled into the JavaScript a browser downloads.
+
+# The Exponential site the pages are read from.
+EXPONENTIAL_URL=https://www.example.com
+# The siteaccess to answer in; empty: the host's own.
+EXPONENTIAL_SITEACCESS=
+# Optional: the key the server reads with. A read key of a user who may only read (content/read): it stays on the
+# server, but a page rendered with it is cached and shown to every visitor, so never use a personal, editor or
+# admin key here. Empty: anonymous reads.
+EXPONENTIAL_READ_KEY=
+# The signing secret of the webhook end point in Exponential (Setup, Webhooks; exp:graphql:webhooks --add shows it
+# once). /api/revalidate answers 503 until it is set, and 401 to every request it does not sign.
+EXPONENTIAL_WEBHOOK_SECRET=
+${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
+EXPONENTIAL_SECTION_ID=
+` : ''}
+# Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
+# (EXPONENTIAL_API_KEY=expk_... npm run codegen). Keep that key out of this file.
+`;
+}
+
+function envLocal(o: StarterOptions): string {
+  return `# Written by create-exponentialcms. Not committed (see .gitignore). Server-side variables only.
+EXPONENTIAL_URL=${o.url}
+EXPONENTIAL_SITEACCESS=${o.siteaccess}
+EXPONENTIAL_READ_KEY=
+EXPONENTIAL_WEBHOOK_SECRET=
+${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}`;
+}
+
+const TSCONFIG_AI = `${JSON.stringify(
+  {
+    compilerOptions: {
+      target: 'ES2023',
+      lib: ['ES2023', 'DOM'],
+      module: 'NodeNext',
+      moduleResolution: 'NodeNext',
+      strict: true,
+      noUncheckedIndexedAccess: true,
+      isolatedModules: true,
+      verbatimModuleSyntax: true,
+      erasableSyntaxOnly: true,
+      skipLibCheck: true,
+      noEmit: true,
+      types: ['node'],
+    },
+    include: ['ai'],
+  },
+  null,
+  2,
+)}\n`;
+
+function run(pm: PackageManager, script: string): string {
+  return pm === 'npm' ? `npm run ${script}` : pm === 'bun' ? `bun run ${script}` : `${pm} ${script}`;
+}
+
+/** What each starter puts where, for the README. */
+const LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/[[...path]]/page.tsx        every published page ('use cache' + cacheTag, 404 for unknown aliases)
+src/app/exp-draft/[[...path]]/page.tsx  the draft of a page (src/proxy.ts sends requests with the preview cookie here)
+src/app/api/revalidate/route.ts     the webhook route: revalidateTag() for the tags of a change
+src/app/api/preview/route.ts        the preview route; exit/route.ts leaves the preview
+src/proxy.ts                        requests with the preview cookie: rendered from the draft, never cached
+src/exponential/client.ts           the client ('server-only')
+src/exponential/content.ts          the page query and its types (built from types.ts)
+src/exponential/view.tsx            the content of a page (a server component)
+src/exponential/types.ts            the generated types of the site (npm run codegen)`,
+  nuxt: `app/pages/[...path].vue             every page (useFetch of /api/page; 404 for unknown aliases)
+app/components/ContentView.vue      the content of a page
+server/api/page.get.ts              the data of a page: Nitro cache storage + tag index; drafts never cached
+server/api/revalidate.post.ts       the webhook route: drops the cached pages of the tags of a change
+server/api/preview.get.ts           the preview route; preview/exit.get.ts leaves the preview
+server/exponential/client.ts        the client, the cache storage and the tag index
+server/exponential/content.ts       the page query and its types (built from the generated types)
+shared/exponential/view.ts          what /api/page sends to the pages
+shared/exponential/types.ts         the generated types of the site (npm run codegen)`,
+  sveltekit: `src/routes/[...path]/+page.server.ts  every page, loaded on the server (404 for unknown aliases)
+src/routes/[...path]/+page.svelte   renders it with src/lib/ContentView.svelte
+src/hooks.server.ts                 Cache-Tag on every page; previews private, no-store
+src/routes/api/revalidate/+server.ts  the webhook route: hands the tags of a change to your CDN
+src/routes/api/preview/+server.ts   the preview route; exit/+server.ts leaves the preview
+src/env.ts                          the environment variables (server only, $app/env/private)
+src/lib/exponential/client.ts       the client
+src/lib/exponential/content.ts      the page query and its types (built from types.ts)
+src/lib/exponential/types.ts        the generated types of the site (npm run codegen)`,
+  astro: `src/pages/[...path].astro          every page, rendered on demand (Cache-Tag; 404 for unknown aliases)
+src/pages/archive.astro             a static page from the content collection \`section\`
+src/content.config.ts               the collection, read by the content loader of @exponentialcms/astro at build time
+src/pages/api/revalidate.ts         the webhook route: hands the tags of a change to your CDN
+src/pages/api/preview.ts            the preview route; preview/exit.ts leaves the preview
+src/exponential/client.ts           the client (astro:env/server secrets)
+src/exponential/content.ts          the page query and its types (built from types.ts)
+src/exponential/types.ts            the generated types of the site (npm run codegen)`,
+};
+
+/** How each starter caches, for the README. */
+const CACHING: Readonly<Record<FullStackFramework, string>> = {
+  next: `The pages are Cache Components: the page function is \`'use cache'\` and labels its entry with \`cacheTag()\` and the
+purge tags of Exponential's answer (\`tagsOf()\` of @exponentialcms/next). The first request for a page waits for
+it (\`ensureStatic = 'navigation'\`, so an unknown alias answers 404), later requests are served from the cache. A
+signed webhook calls \`revalidateTag(tag, { expire: 0 })\` for every tag of the change, and the next request renders
+the page again. The front page is rendered at build time, so \`${'npm run build'}\` needs the site.`,
+  nuxt: `\`server/api/page.get.ts\` keeps each published page in Nitro's \`cache\` storage and notes the key in a tag index
+(\`createTagIndex()\` of @exponentialcms/nuxt) under the purge tags of Exponential's answer. A signed webhook drops
+exactly the keys of the tags of the change. The pages also send \`Cache-Tag\` and \`s-maxage=3600\` for a CDN. Several
+server instances: give the \`cache\` storage a shared driver (Redis, ...) in \`nitro.storage\`.`,
+  sveltekit: `Every query of a load runs through \`exponentialQuery()\` of @exponentialcms/sveltekit, which collects the purge tags of
+the answers; the handle hook writes them once as \`Cache-Tag\` on the page, with \`s-maxage=3600\`. A CDN that purges
+by tag (Cloudflare, Fastly, Bunny ...) keeps the pages until the webhook route purges the tags of a change: put
+your CDN's purge call into \`invalidate()\` in \`src/routes/api/revalidate/+server.ts\`.`,
+  astro: `The pages render on demand and send the purge tags of the answer as \`Cache-Tag\` (\`cacheTagHeader()\` of
+@exponentialcms/astro), with \`s-maxage=3600\`. A CDN that purges by tag keeps them until the webhook route purges
+the tags of a change: put your CDN's purge call into \`invalidate()\` in \`src/pages/api/revalidate.ts\`. \`/archive\`
+is static, built from the content loader: call your build hook there too when the section changes.`,
+};
+
+function readme(o: StarterOptions): string {
+  const spec = STARTERS[o.framework];
+  const r = (s: string): string => run(o.packageManager, s);
+  const parts: string[] = [];
+  parts.push(`# ${o.name}
+
+A ${spec.title} starter on the [Exponential CMS](https://github.com/se7enxweb/exponential), made with
+create-exponentialcms: pages rendered on the server from a typed query, cached by Exponential's cache tags and
+dropped on a signed webhook, draft previews for editors, and the TypeScript types of the site's content classes.
+
+## Run it
+
+\`\`\`sh
+${o.packageManager} install
+${r('dev')}
+\`\`\`
+
+Open ${spec.devUrl}: the front page of the site (the content at the URL alias \`''\`), its image and rich text, and
+links to the content below it. Every other address is a URL alias of the site (\`/news/hello-world\`); one the site
+does not know answers 404.
+
+The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.example\`.
+
+| Script | What it does |
+|---|---|
+| \`${r('dev')}\` | the development server |
+| \`${r('build')}\` | the production build (needs the site: ${o.framework === 'astro' ? 'the content loader reads it' : o.framework === 'next' ? 'the front page is rendered at build time' : 'the types are checked against it'}) |
+| \`${r('start')}\` | the production server (PORT, HOST${o.framework === 'next' ? '' : `; reads \`${spec.envFile}\``}) |
+| \`${r('typecheck')}\` | the TypeScript check of every file |
+| \`${r('codegen')}\` | writes the types of the site's content classes to \`${spec.typesFile}\` |`);
+  if (o.aiTools) parts.push(`| \`${r('ai')}\` | the AI read tools example of \`ai/tools.ts\` |`);
+  parts.push(`
+## What is where
+
+\`\`\`text
+${LAYOUT[o.framework]}
+\`\`\`
+
+## The types of your site (codegen)
+
+\`${spec.typesFile}\` holds one TypeScript interface per content class, made by \`@exponentialcms/codegen\` from the
+site's \`contentClasses\`. The types of the page query (\`Page\`, \`ChildItem\` in \`${spec.contentDir}/content.ts\`) are
+built from it, so after a run the pages are checked against your classes. Until then it is a placeholder with the
+classes of a standard install (folder, article, image, user). Reading the classes needs a key of a **signed-in** user
+(a public read key and anonymous requests cannot read them):
+
+\`\`\`sh
+EXPONENTIAL_API_KEY=expk_... ${r('codegen')}
+\`\`\`
+
+The key is read from the environment, never from the command line, and written nowhere. Run it again when the classes
+change (\`exponential-codegen ... --check\` in CI fails when the file is out of date). The page query names the
+classes \`article\`, \`folder\` and \`image\` in its fragments: a site with classes of its own changes the fragments in
+\`${spec.contentDir}/content.ts\`, runs codegen, and the type check shows what to adapt.
+
+## Caching and the webhook route
+
+${CACHING[o.framework]}
+
+Register \`https://<your site>/api/revalidate\` as a webhook end point in Exponential (Setup, Webhooks, or
+\`php bin/php/console exp:graphql:webhooks --add\`) and put its signing secret into \`EXPONENTIAL_WEBHOOK_SECRET\`.
+The route reads the body raw, checks the HMAC signature and the timestamp, drops repeated deliveries, and answers
+204; a request it does not sign gets 401, and nothing is purged.
+
+## Draft previews
+
+An editor opens \`/api/preview?token=<preview token>&to=/news/hello-world\`. The route checks the token with the site
+(the mutation \`createPreviewToken\` makes one; Exponential's preview links carry it), keeps it in an HttpOnly,
+SameSite=Lax cookie for ten minutes and redirects to \`to\`, a path of this site only (another host, \`//host\` or
+\`/\\host\` lead to \`/\`). While the cookie is there, the page shows the draft and is sent \`Cache-Control: private,
+no-store\` without cache tags, so no shared cache keeps it. \`/api/preview/exit?to=/path\` removes the cookie.
+${o.framework === 'next' ? `The route also switches Next.js draft mode on, and \`src/proxy.ts\` renders requests with the cookie from
+\`/exp-draft\`; Next.js marks its draft cookie Secure, so preview over https (or on localhost).
+` : ''}
+## Security
+
+- **Keys stay on the server.** The pages are rendered on the server; the browser talks to this app only, never to
+  Exponential with a key. None of the variables has a public prefix, so no build puts one into the browser bundle.
+- **\`EXPONENTIAL_READ_KEY\`**: if you set one, take a read key of a user who may only read. The pages it renders are
+  cached and shown to everybody, so it must not see more than every visitor may. A public read key works too.
+- **\`EXPONENTIAL_WEBHOOK_SECRET\`** is the only proof that a webhook comes from your site: keep it out of the
+  repository and rotate it in Exponential if it leaks.
+- **Previews** need a token from the site; the cookie is HttpOnly and SameSite=Lax, a redirect only ever goes to a
+  path of this site, and a draft is never cached. A CDN in front of the app must not cache responses to requests
+  that carry the \`exp_preview\` cookie (most bypass the cache for cookies; check yours).
+- **Values as variables**: the URL alias travels as a GraphQL variable, never pasted into the document. Rich text is
+  rendered by \`@exponentialcms/richtext\` (escaped, safe links only), images through \`imageAttributes()\` (safe URLs).
+
+## More
+
+- [${spec.title} guide of create-exponentialcms](https://github.com/se7enxweb/create-exponentialcms/blob/main/docs/frameworks/${o.framework}.md)
+- [@exponentialcms/${o.framework}](https://github.com/se7enxweb/exponentialcms-${o.framework}), the ${spec.title} integration
+- [@exponentialcms/client](https://github.com/se7enxweb/exponentialcms-client), the client
+`);
+  return parts.join('\n');
+}

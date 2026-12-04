@@ -1,0 +1,30 @@
+---
+// The content of a page: name, image, rich text and the list of children. Rendered on the server only.
+import { pageImage, pathOf, richTextHtml, type Page } from '../exponential/content';
+
+interface Props {
+  page: Page;
+  draft: boolean;
+  path: string;
+}
+const { page, draft, path } = Astro.props;
+const image = pageImage(page);
+const intro = richTextHtml(page.intro);
+const body = richTextHtml(page.body ?? page.description);
+---
+<main>
+  {draft && <p class="preview">A preview of a draft. <a href={`/api/preview/exit?to=${encodeURIComponent(path)}`}>Leave the preview</a></p>}
+  <h1>{page.title || page.name}</h1>
+  {image && <img src={image.src} alt={image.alt} width={image.width} height={image.height} srcset={image.srcset} sizes={image.sizes} />}
+  {/* richTextHtml escapes every text and attribute and keeps only safe links: safe to insert */}
+  {intro && <div class="intro" set:html={intro} />}
+  {body && <div class="body" set:html={body} />}
+  {page.children.nodes.length > 0 && (
+    <ul>
+      {page.children.nodes.map((child) => {
+        const href = pathOf(child);
+        return <li>{href ? <a href={href}>{child.name}</a> : child.name}</li>;
+      })}
+    </ul>
+  )}
+</main>

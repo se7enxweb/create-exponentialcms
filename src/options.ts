@@ -6,10 +6,28 @@
 import { parseArgs } from 'node:util';
 import type { SdkSource } from './sdk.js';
 
-/** The frameworks of the templates. */
-export type Framework = 'react' | 'vue';
+/** The frameworks of the templates: two single-page apps on Vite, four full-stack starters. */
+export type Framework = 'react' | 'vue' | FullStackFramework;
+/** The full-stack starters: server-rendered pages, cache tags, a webhook route, draft previews, codegen. */
+export type FullStackFramework = 'next' | 'nuxt' | 'sveltekit' | 'astro';
 /** The package managers the next steps and the install use. */
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+
+/** Every framework, in the order the prompt and the usage list them. */
+export const FRAMEWORKS: readonly Framework[] = ['react', 'vue', 'next', 'nuxt', 'sveltekit', 'astro'];
+
+/**
+ * Whether a framework is one of the full-stack starters (pages rendered on the server, webhook route, previews).
+ *
+ * @example
+ * ```ts
+ * isFullStack('next');  // true
+ * isFullStack('react'); // false
+ * ```
+ */
+export function isFullStack(framework: Framework): framework is FullStackFramework {
+  return framework === 'next' || framework === 'nuxt' || framework === 'sveltekit' || framework === 'astro';
+}
 
 /** What the wizard makes: every value checked. */
 export interface ProjectOptions {
@@ -58,7 +76,6 @@ export const DEFAULTS = {
   sdkSource: 'npm' as SdkSource,
 };
 
-const FRAMEWORKS: readonly Framework[] = ['react', 'vue'];
 const MANAGERS: readonly PackageManager[] = ['npm', 'pnpm', 'yarn', 'bun'];
 
 /**
@@ -251,18 +268,24 @@ export function detectPackageManager(userAgent: string | undefined): PackageMana
 
 /** The usage text. */
 export const USAGE = `Usage:
-  create-exponentialcms [dir] [options]       a React or Vue (Vite) app on Exponential
+  create-exponentialcms [dir] [options]       an app on Exponential: a React or Vue SPA (Vite), or a
+                                              Next.js, Nuxt, SvelteKit or Astro starter
   create-exponentialcms server [options]      Exponential 6 in a container (see: server --help)
 
 Options:
-  --framework react|vue        the template (default react)
+  --framework react|vue|next|nuxt|sveltekit|astro
+                               the template (default react). next, nuxt, sveltekit and astro are full-stack
+                               starters: server-rendered pages with cache tags, a webhook route
+                               (/api/revalidate), draft previews (/api/preview) and the generated types
   --url URL                    the site (default http://localhost:8080)
   --siteaccess NAME            the siteaccess (default: the host's own)
   --dir DIR                    the target directory (or the first argument; default my-exponential-app)
-  --codegen                    generate the content types of the site (needs a signed-in key)
+  --codegen / --no-codegen     generate the content types of the site (needs a signed-in key); the full-stack
+                               starters always carry the types and run codegen when a key is given
   --key-env NAME               the environment variable that holds that key (never the key itself)
   --key-file PATH              a file that holds that key
-  --webhooks                   add server/revalidate.ts, a webhook receiver that purges a CDN
+  --webhooks                   react, vue: add server/revalidate.ts, a webhook receiver that purges a CDN
+                               (the full-stack starters always have their /api/revalidate route)
   --ai-tools                   add ai/tools.ts, the read tools for AI agents
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
@@ -276,4 +299,5 @@ Examples:
   npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --yes
   npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --yes   (after the npm release)
   npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework vue --codegen --key-env EXPONENTIAL_API_KEY --install
+  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --key-env EXPONENTIAL_API_KEY --install
 `;

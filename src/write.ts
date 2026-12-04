@@ -13,7 +13,8 @@ export class TargetError extends Error {
 }
 
 /**
- * Checks a file path of a template: relative, `/`-separated, no empty part, no `.` or `..`, only safe characters.
+ * Checks a file path of a template: relative, `/`-separated, no empty part, no `.` or `..`, only safe characters
+ * (letters, digits, `. _ -`, and the `[ ] +` of route files such as `[...path]/+page.svelte`).
  *
  * @example
  * ```ts
@@ -25,7 +26,7 @@ export class TargetError extends Error {
 export function checkRelativePath(path: string): void {
   if (path === '' || isAbsolute(path) || path.includes('\\')) throw new TargetError(`unsafe file name: ${JSON.stringify(path)}`);
   for (const part of path.split('/')) {
-    if (part === '' || part === '.' || part === '..' || !/^[A-Za-z0-9._-]+$/.test(part)) {
+    if (part === '' || part === '.' || part === '..' || !/^[A-Za-z0-9._+[\]-]+$/.test(part)) {
       throw new TargetError(`unsafe file name: ${JSON.stringify(path)}`);
     }
   }

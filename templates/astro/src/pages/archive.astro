@@ -1,0 +1,28 @@
+---
+// The content of one section of the site (EXPONENTIAL_SECTION_ID), from the content collection that
+// src/content.config.ts loads when the site is built: a static page, rebuilt with the site.
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import { pathOf, type ChildItem } from '../exponential/content';
+
+export const prerender = true;
+
+const items: ChildItem[] = (await getCollection('section')).map((entry) => ({
+  id: entry.data.id,
+  name: entry.data.name,
+  // the generated types know the class identifiers of the site
+  classIdentifier: entry.data.classIdentifier as ChildItem['classIdentifier'],
+  urlAlias: entry.data.urlAlias,
+}));
+---
+<Layout title="Archive">
+  <main>
+    <h1>Archive</h1>
+    <ul>
+      {items.map((item) => {
+        const href = pathOf(item);
+        return <li>{href ? <a href={href}>{item.name}</a> : item.name}</li>;
+      })}
+    </ul>
+  </main>
+</Layout>

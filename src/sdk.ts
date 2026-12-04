@@ -7,7 +7,20 @@
 export type SdkSource = 'npm' | 'github';
 
 /** The @exponentialcms packages a template can use. */
-export type SdkPackage = 'client' | 'react' | 'vue' | 'richtext' | 'query' | 'node' | 'ai-tools' | 'codegen' | 'datatypes';
+export type SdkPackage =
+  | 'client'
+  | 'react'
+  | 'vue'
+  | 'richtext'
+  | 'query'
+  | 'node'
+  | 'ai-tools'
+  | 'codegen'
+  | 'datatypes'
+  | 'next'
+  | 'nuxt'
+  | 'sveltekit'
+  | 'astro';
 
 /**
  * The pinned commits of `--sdk-source github`: each is a pushed commit of version 1.0.0 on the main branch of
@@ -28,6 +41,10 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   'ai-tools': '381877af0353e32af7d555aa3fa635f1a3d7061e',
   codegen: '5517248d33756286287fcbbc401d4300f46280ba',
   datatypes: '67e50bb28d67122d09b5ba8ef6498d3e69afd5f1',
+  next: 'a4818340d4a6745e1effbda5cbbd147669cf87c3',
+  nuxt: 'c15474833668de70ea5eb0d68283cc22886e6dc8',
+  sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
+  astro: '9e20da879b1d81fb8ef955eab81f18475e94359c',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */
@@ -46,7 +63,10 @@ export function sdkSpec(name: SdkPackage, source: SdkSource): string {
   return source === 'github' ? `github:se7enxweb/exponentialcms-${name}#${SDK_COMMITS[name]}` : SDK_RANGE;
 }
 
-/** The versions of the other packages a template uses (Vite 8, React 19, Vue 3.5, TypeScript 5.9). */
+/**
+ * The versions of the other packages a template uses: Vite 8, React 19 and Vue 3.5 for the single-page apps;
+ * Next.js 16, Nuxt 4, SvelteKit 3 (Svelte 5) and Astro 7 for the full-stack starters.
+ */
 export const TOOL_VERSIONS = {
   vite: '^8.4.1',
   '@vitejs/plugin-react': '^6.3.1',
@@ -59,4 +79,20 @@ export const TOOL_VERSIONS = {
   'vue-tsc': '^3.3.14',
   typescript: '~5.9.3',
   '@types/node': '^22.19.0',
+  // the full-stack starters
+  next: '^16.5.0',
+  'server-only': '^0.0.1',
+  nuxt: '^4.7.1',
+  'vue-router': '^5.6.1',
+  '@sveltejs/kit': '^3.5.0',
+  '@sveltejs/adapter-node': '^6.0.6',
+  '@sveltejs/vite-plugin-svelte': '^7.3.3',
+  svelte: '^5.60.2',
+  'svelte-check': '^4.7.9',
+  astro: '^7.4.14',
+  '@astrojs/node': '^11.1.15',
+  '@astrojs/check': '^0.9.12',
 } as const;
+
+/** The TypeScript of the full-stack starters: SvelteKit 3 needs 6 (or 7.1), svelte-check and @astrojs/check take 5 or 6. */
+export const FULL_STACK_TYPESCRIPT = '~6.0.3';
