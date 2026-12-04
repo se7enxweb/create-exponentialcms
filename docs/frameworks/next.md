@@ -33,7 +33,7 @@ your own use its address: `--url https://www.example.com`.
 | `src/app/api/preview/route.ts`, `exit/route.ts` | enter and leave a preview |
 | `src/exponential/client.ts` | the client, `server-only`, from `EXPONENTIAL_URL`, `EXPONENTIAL_SITEACCESS`, `EXPONENTIAL_READ_KEY` |
 | `src/exponential/content.ts` | the page query (typed, values as variables) and its types, built from `types.ts` |
-| `src/exponential/view.tsx` | the content of a page: name, image (`imageAttributes`), rich text (`@exponentialcms/richtext`), children |
+| `src/exponential/view.tsx` | the content of a page, a server component: name, image and rich text with `ExpImage` and `RichText` of `@exponentialcms/react/server` (the entry that is safe in React Server Components), children |
 | `src/exponential/types.ts` | the generated types (`npm run codegen`) |
 
 ## Caching and revalidation

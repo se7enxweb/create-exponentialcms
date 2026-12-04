@@ -33,7 +33,7 @@ export type SdkPackage =
  */
 export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   client: '52f5c380db4fa626d5d1f5c5e5f1d897bdd04459',
-  react: '7d445095879952fd6e0bc5ad9bde768e0a702e48',
+  react: '8ab2fa48a4c88f51d0162192db0e26635605a355',
   vue: '1b9454825b63c4c560b868d4436257a3902dc675',
   richtext: 'cfedf3f5220234b7c2fc74589d36d5ad11839131',
   query: '314875af37e711c5534298ac2bdf4ec7089c0bf5',

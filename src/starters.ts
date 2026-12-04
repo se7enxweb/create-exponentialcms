@@ -126,7 +126,7 @@ function packageJson(o: StarterOptions): string {
   let engine: string;
   switch (o.framework) {
     case 'next':
-      dependencies.push(['next', v.next], ['react', v.react], ['react-dom', v['react-dom']], ['server-only', v['server-only']]);
+      dependencies.push(['next', v.next], ['react', v.react], ['react-dom', v['react-dom']], ['server-only', v['server-only']], sdk('react'));
       devDependencies.push(['@types/react', v['@types/react']], ['@types/react-dom', v['@types/react-dom']]);
       scripts = [['dev', 'next dev'], ['build', 'next build'], ['start', 'next start'], ['typecheck', 'next typegen && tsc --noEmit']];
       engine = '>=22.0.0';
@@ -285,7 +285,7 @@ src/app/api/preview/route.ts        the preview route; exit/route.ts leaves the 
 src/proxy.ts                        requests with the preview cookie: rendered from the draft, never cached
 src/exponential/client.ts           the client ('server-only')
 src/exponential/content.ts          the page query and its types (built from types.ts)
-src/exponential/view.tsx            the content of a page (a server component)
+src/exponential/view.tsx            the content of a page, a server component (RichText, ExpImage of @exponentialcms/react/server)
 src/exponential/types.ts            the generated types of the site (npm run codegen)`,
   nuxt: `app/pages/[...path].vue             every page (useFetch of /api/page; 404 for unknown aliases)
 app/components/ContentView.vue      the content of a page
@@ -427,7 +427,9 @@ token, so a made-up cookie gets the cached page and costs no request to the site
   path of this site, and a draft is never cached. A CDN in front of the app must not cache responses to requests
   that carry the \`exp_preview\` cookie (most bypass the cache for cookies; check yours).
 - **Values as variables**: the URL alias travels as a GraphQL variable, never pasted into the document. Rich text is
-  rendered by \`@exponentialcms/richtext\` (escaped, safe links only), images through \`imageAttributes()\` (safe URLs).
+  rendered from the parsed tree (escaped, safe links only), images only with safe URLs: ${o.framework === 'next'
+    ? '`RichText` and `ExpImage` of `@exponentialcms/react/server` in server components'
+    : '`@exponentialcms/richtext` and `imageAttributes()` of the client'}.
 
 ## More
 

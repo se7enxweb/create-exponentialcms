@@ -135,6 +135,13 @@ try {
   check('content page: its name', article.text.includes('Hello world'));
   check('content page: rich text rendered', /<strong>markup<\/strong>/.test(article.text));
   check('content page: the image alias', /harbour_medium\.jpg/.test(article.text) && /srcset="[^"]*harbour_large\.jpg 1066w/i.test(article.text));
+  if (framework === 'next') {
+    // rendered by ExpImage and RichText of @exponentialcms/react/server in a server component
+    check('next: the image from ExpImage', /<img [^>]*src="[^"]*harbour_medium\.jpg"[^>]*decoding="async"/i.test(article.text) && /<img [^>]*srcSet="[^"]*harbour_large\.jpg 1066w/i.test(article.text));
+    // React elements, not injected HTML: React's text separators (<!-- -->) sit between the text nodes it rendered
+    const body = /<div class="body">(.*?)<\/div>/.exec(article.text)?.[1] ?? '';
+    check('next: the rich text from RichText', /^<p>A story with <strong>markup<\/strong> and /.test(body) && body.includes('<!-- -->'), body.slice(0, 160));
+  }
   check('content page: not private', !isPrivate(article.headers), article.headers.get('cache-control') ?? '');
   if (framework === 'sveltekit' || framework === 'astro' || framework === 'nuxt') {
     const tags = article.headers.get('cache-tag') ?? '';

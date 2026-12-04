@@ -152,6 +152,13 @@ test('every starter: the webhook route verifies the signature over the raw body;
   assert.match(file(next, '.gitignore'), /^next-env\.d\.ts$/m);
   assert.match(file(next, 'src/app/api/revalidate/route.ts'), /revalidateTag\(tag, \{ expire: 0 \}\)/);
   assert.match(file(next, 'next.config.ts'), /cacheComponents: true/);
+  // Next.js: rich text and images through the server-safe entry of @exponentialcms/react, in a server component
+  const view = file(next, 'src/exponential/view.tsx');
+  assert.match(view, /^import \{ ExpImage, RichText \} from '@exponentialcms\/react\/server';$/m);
+  assert.doesNotMatch(view, /'use client'|dangerouslySetInnerHTML|richTextHtml|pageImage|from '@exponentialcms\/react';/);
+  assert.match(view, /<RichText xml=\{body\.xml\}/);
+  assert.match(view, /<ExpImage image=\{image\} alias=\{IMAGE_ALIAS\} srcSetAliases=\{SRCSET_ALIASES\}/);
+  assert.ok('@exponentialcms/react' in pkgOf(next).dependencies);
   // Nuxt: the Nitro storage tag index; the cache is bypassed only for a preview cookie this server signed; 502 when
   // the site cannot be read
   const nuxt = render('nuxt');

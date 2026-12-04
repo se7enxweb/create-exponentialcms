@@ -1,12 +1,13 @@
-// The content of a page: name, image, rich text and the list of children. A server component: no JavaScript of it
-// reaches the browser.
+// The content of a page: name, image, rich text and the list of children. A server component: RichText and ExpImage
+// come from @exponentialcms/react/server, the entry that is safe in React Server Components (no context, no hooks),
+// so no JavaScript of this view reaches the browser.
 import Link from 'next/link';
-import { pageImage, pathOf, richTextHtml, type Page } from './content';
+import { ExpImage, RichText } from '@exponentialcms/react/server';
+import { IMAGE_ALIAS, pathOf, SRCSET_ALIASES, type Page } from './content';
 
 export function ContentView({ page, draft, path }: { page: Page; draft: boolean; path: string }) {
-  const image = pageImage(page);
-  const intro = richTextHtml(page.intro);
-  const body = richTextHtml(page.body ?? page.description);
+  const image = page.file ?? page.picture?.file ?? null;
+  const body = page.body ?? page.description;
   return (
     <main>
       {draft && (
@@ -15,12 +16,19 @@ export function ContentView({ page, draft, path }: { page: Page; draft: boolean;
         </p>
       )}
       <h1>{page.title || page.name}</h1>
-      {image && (
-        <img src={image.src} alt={image.alt} width={image.width} height={image.height} srcSet={image.srcset} sizes={image.sizes} />
+      {/* a safe src, width, height and a srcset of the aliases asked for; nothing for an unsafe address */}
+      <ExpImage image={image} alias={IMAGE_ALIAS} srcSetAliases={SRCSET_ALIASES} sizes="(min-width: 800px) 800px, 100vw" alt={page.name} loading="eager" />
+      {/* React elements from the parsed rich text: every text escaped, only safe link addresses */}
+      {page.intro?.xml && (
+        <div className="intro">
+          <RichText xml={page.intro.xml} headingOffset={1} />
+        </div>
       )}
-      {/* richTextHtml escapes every text and attribute and keeps only safe links: safe to insert */}
-      {intro && <div className="intro" dangerouslySetInnerHTML={{ __html: intro }} />}
-      {body && <div className="body" dangerouslySetInnerHTML={{ __html: body }} />}
+      {body?.xml && (
+        <div className="body">
+          <RichText xml={body.xml} headingOffset={1} />
+        </div>
+      )}
       {page.children.nodes.length > 0 && (
         <ul>
           {page.children.nodes.map((child) => {
