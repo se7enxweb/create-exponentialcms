@@ -273,6 +273,7 @@ Options:
   --version, -v                the version
 
 Examples:
-  npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --yes
-  npx create-exponentialcms my-site --framework vue --codegen --key-env EXPONENTIAL_API_KEY --install
+  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --yes
+  npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --yes   (after the npm release)
+  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework vue --codegen --key-env EXPONENTIAL_API_KEY --install
 `;

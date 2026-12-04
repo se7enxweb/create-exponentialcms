@@ -7,10 +7,10 @@ React or Vue on Vite, a typed query rendered in about ten lines. It is exactly w
 
 ```sh
 # 1. Exponential 6 with Velocity in a container (Docker), the GraphQL API switched on
-npx create-exponentialcms server
+npx github:se7enxweb/create-exponentialcms server
 
 # 2. A React app (or --framework vue) that reads it
-npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes
+npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
 
 # 3. Run it
 cd my-site
@@ -20,7 +20,8 @@ npm run dev
 
 Open http://localhost:5173: the page shows the name of the site's front page and the names of the content below it.
 
-> Until the packages are on npm, add `--sdk-source github` to step 2: it pins the SDK packages to their GitHub commits.
+> `--sdk-source github` pins the SDK packages to their GitHub commits until they are on npm. After the npm release,
+> step 2 is `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`.
 
 ## React
 
@@ -128,7 +129,7 @@ VITE_EXPONENTIAL_PUBLIC_KEY=
 ```
 
 Everything that starts with `VITE_` ships to the browser: the only key that may go there is a **public read key**
-(`exp:graphql:enable --key-public`). Empty means anonymous reads.
+(of a dedicated reader user, see the [API keys guide](https://github.com/se7enxweb/exponential/blob/main/doc/eng-us/guides/api-keys.md)). Empty means anonymous reads.
 
 ## Without Node: the container alone
 

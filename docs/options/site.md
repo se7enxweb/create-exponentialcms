@@ -1,7 +1,7 @@
 # --url and --siteaccess
 
 ```sh
-npx create-exponentialcms my-site --url https://www.example.com --siteaccess site
+npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --url https://www.example.com --siteaccess site
 ```
 
 - `--url`: the site's address, `http://` or `https://`, without a user name, password, query or fragment
@@ -20,5 +20,6 @@ The site must allow the app's origin for browser calls (CORS):
 `VITE_EXPONENTIAL_PUBLIC_KEY` is the only key variable the app reads, and only a **public read key** may be set there:
 anything starting with `VITE_` is compiled into the bundle every visitor downloads. A public read key has the scope
 `graphql:read` only, works only in the siteaccesses it names, belongs to a user who may only read, and has its own
-rate limit (`exp:graphql:enable --siteaccess=site --key-for=frontend-reader --key-public --apply`, Exponential 6.0.15
-and later). Empty: anonymous reads.
+rate limit. Its owner is a dedicated reader user whose role grants content/read and apikey/create, never the
+anonymous users ([API keys guide](https://github.com/se7enxweb/exponential/blob/main/doc/eng-us/guides/api-keys.md); `create-exponentialcms server --key-public` makes one where the image has
+`exp:graphql:public-key`). Empty: anonymous reads.

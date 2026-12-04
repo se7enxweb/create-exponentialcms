@@ -126,7 +126,8 @@ function packageJson(o: TemplateOptions): string {
     private: true,
     version: '0.0.0',
     type: 'module',
-    engines: { node: '^20.19.0 || >=22.12.0' },
+    // the .ts scripts of --webhooks and --ai-tools run with Node's type stripping (22.18 and later)
+    engines: { node: o.webhooks || o.aiTools ? '>=22.18.0' : '^20.19.0 || >=22.12.0' },
     scripts: Object.fromEntries(scripts),
     dependencies: sorted(dependencies),
     devDependencies: sorted(devDependencies),
@@ -146,7 +147,7 @@ function envExample(): string {
 VITE_EXPONENTIAL_URL=https://www.example.com
 # The siteaccess to answer in; empty: the host's own.
 VITE_EXPONENTIAL_SITEACCESS=
-# Optional: a PUBLIC read key (made with exp:graphql:enable --key-public). Everything that starts with VITE_ ends up
+# Optional: a PUBLIC read key (of a dedicated reader user; see the API keys guide). Everything that starts with VITE_ ends up
 # in the browser bundle, where anybody can read it: never put any other key here. Empty: anonymous reads.
 VITE_EXPONENTIAL_PUBLIC_KEY=
 `;
@@ -251,7 +252,7 @@ interface ImportMeta {
 const EXPONENTIAL_TS = `// The client of this app, made once from .env.local.
 //
 // Everything that starts with VITE_ is compiled into the JavaScript the browser downloads, where anybody can read
-// it. So the only key that may be set here is a PUBLIC read key (exp:graphql:enable --key-public): it reads, only in
+// it. So the only key that may be set here is a PUBLIC read key (of a dedicated reader user): it reads, only in
 // its siteaccesses, and has its own rate limit. Never put a personal, editor or admin key into a VITE_ variable.
 import { anonymous, apiKey, createClient } from '@exponentialcms/client';
 
@@ -475,6 +476,10 @@ ${run('dev')}
 Open http://localhost:5173: the page shows the name of the site's front page (the node with the URL alias \`''\`) and
 the names of the content below it. The query is in \`${app}\`; the client in \`src/exponential.ts\`.
 
+${o.webhooks || o.aiTools
+    ? 'It needs Node.js 22.18 or later: the `.ts` scripts in `server/` and `ai/` run with Node\'s type stripping, without a build step.'
+    : 'It needs Node.js 20.19 or later, or 22.12 or later (what Vite 8 needs).'}
+
 The site is set in \`.env.local\` (\`VITE_EXPONENTIAL_URL\`, \`VITE_EXPONENTIAL_SITEACCESS\`). Change it there and
 restart \`${run('dev')}\`.
 
@@ -491,8 +496,9 @@ restart \`${run('dev')}\`.
 ## Keys in a browser app
 
 Everything that starts with \`VITE_\` is compiled into the JavaScript the browser downloads, where anybody can read
-it. Leave \`VITE_EXPONENTIAL_PUBLIC_KEY\` empty (anonymous reads), or set a **public read key** only: it is made with
-\`exp:graphql:enable --key-public\`, reads only, works only in its siteaccesses and has its own rate limit. A personal,
+it. Leave \`VITE_EXPONENTIAL_PUBLIC_KEY\` empty (anonymous reads), or set a **public read key** only: it belongs to a
+dedicated reader user (content/read, apikey/create; see the [API keys guide](https://github.com/se7enxweb/exponential/blob/main/doc/eng-us/guides/api-keys.md)),
+reads only, works only in its siteaccesses and has its own rate limit. A personal,
 editor or admin key never goes into a \`VITE_\` variable.
 
 ## The site must let this app call it
@@ -500,10 +506,10 @@ editor or admin key never goes into a \`VITE_\` variable.
 A browser only calls another origin when the site allows it (CORS). For the development server:
 
 \`\`\`sh
-php bin/php/console exp:graphql:enable --origin=http://localhost:5173 --apply
+php bin/php/console exp:graphql:enable --siteaccess=${o.siteaccess || 'site'} --origin=http://localhost:5173 --apply
 \`\`\`
 
-and the address of the deployed app the same way. A container from \`npx create-exponentialcms server\` allows
+and the address of the deployed app the same way. A container from \`npx github:se7enxweb/create-exponentialcms server\` allows
 http://localhost:5173 already.`);
   if (o.codegen) {
     parts.push(`

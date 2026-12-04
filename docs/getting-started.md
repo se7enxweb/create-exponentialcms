@@ -15,7 +15,7 @@ Vite, and a typed query on the page. Every command here is meant to be copied as
 ## Step 1: Exponential 6 in a container
 
 ```sh
-npx create-exponentialcms server
+npx github:se7enxweb/create-exponentialcms server
 ```
 
 What it does, in order:
@@ -45,16 +45,17 @@ them: [options/server.md](options/server.md).
 React:
 
 ```sh
-npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes
+npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
 ```
 
 Vue:
 
 ```sh
-npm create exponentialcms@latest my-site -- --framework vue --url http://localhost:8080 --siteaccess site --yes
+npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework vue --url http://localhost:8080 --siteaccess site --yes
 ```
 
-(`npx create-exponentialcms my-site --framework react ...` is the same.) Without `--yes` it asks for what is missing.
+After the npm release: `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`
+(no `--sdk-source github`). Without `--yes` it asks for what is missing.
 It writes the files and `.env.local` with the site's address; with `--install` it also installs.
 
 ## Step 3: run it
@@ -92,10 +93,12 @@ Rich text and images: `<RichText>` and `<ExpImage>` of `@exponentialcms/react`, 
 Anonymous reads are enough for public content. A front end that wants its own rate limit uses a **public read key**:
 
 ```sh
-npx create-exponentialcms server --key-public     # prints VITE_EXPONENTIAL_PUBLIC_KEY=expk_...
+npx github:se7enxweb/create-exponentialcms server --key-public     # prints VITE_EXPONENTIAL_PUBLIC_KEY=expk_... where the image can
 ```
 
-Put that line into `.env.local`. Only a public read key may go into a `VITE_` variable: the build copies it into the
+The key belongs to a dedicated reader user (content/read, apikey/create, scope graphql:read), never to the anonymous
+users. Where the image has no `exp:graphql:public-key` yet, the command warns and prints the manual steps; see the
+[API keys guide](https://github.com/se7enxweb/exponential/blob/main/doc/eng-us/guides/api-keys.md). Put that line into `.env.local`. Only a public read key may go into a `VITE_` variable: the build copies it into the
 JavaScript every visitor downloads. A key of a signed-in user (for `--codegen`, `ai/tools.ts` or a server) belongs in
 the environment of a server or your shell, never in the app.
 
@@ -104,13 +107,13 @@ the environment of a server or your shell, never in the app.
 | You see | Why | Do |
 |---|---|---|
 | `VITE_EXPONENTIAL_URL is not set` | no `.env.local` | copy `.env.example` to `.env.local`, fill it in, restart `npm run dev` |
-| `Could not load the page: Failed to fetch` | the browser may not call the site (CORS), or the site is down | `exp:graphql:enable --origin=http://localhost:5173 --apply` on the site; `curl http://localhost:8080/api/graphql` |
+| `Could not load the page: Failed to fetch` | the browser may not call the site (CORS), or the site is down | `exp:graphql:enable --siteaccess=site --origin=http://localhost:5173 --apply` on the site; `curl http://localhost:8080/api/graphql` |
 | `Could not load the page: ... DISABLED` | the GraphQL API is off for that siteaccess | `exp:graphql:enable --siteaccess=site --apply`; with Velocity also `docker restart exponential-dev` |
 | `401 invalid_token` | the key is unknown, revoked, or limited to another siteaccess | check `VITE_EXPONENTIAL_SITEACCESS` against the key's siteaccess; make a new key |
 | `not found` | no node has the URL alias `''` in that siteaccess | check the siteaccess; try `{ alias: 'about' }` |
 | The container stays `starting` | the first install is still running | `docker logs -f exponential-dev` |
 | `unhealthy` | the install failed | `docker logs --tail 80 exponential-dev`; start over: `docker rm -f exponential-dev` and `docker volume rm exponential-dev-var exponential-dev-override exponential-dev-siteaccess` |
-| `port is already allocated` | another program has 8080 | `npx create-exponentialcms server --port 8081`, and that address in `.env.local` |
+| `port is already allocated` | another program has 8080 | `npx github:se7enxweb/create-exponentialcms server --port 8081`, and that address in `.env.local` |
 | `is not empty` | the wizard never writes into a directory with files | choose a new directory |
 | `npm install` fails on `@exponentialcms/...` | the packages are not on npm yet | scaffold again with `--sdk-source github` |
 | `codegen` fails with `INTROSPECTION_DISABLED` or 401 | a public key or no key | a key of a signed-in user: `--admin-key` of the server command |

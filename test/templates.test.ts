@@ -125,3 +125,27 @@ test('package manager commands', () => {
 test('every pinned commit is a full sha', () => {
   for (const sha of Object.values(SDK_COMMITS)) assert.match(sha, /^[0-9a-f]{40}$/);
 });
+
+test('engines: Node 22.18 when the .ts scripts are included; every enable command names the siteaccess', () => {
+  for (const o of combinations()) {
+    const files = renderProject(o);
+    const pkg = JSON.parse(files.find((f) => f.path === 'package.json')?.content ?? '') as { engines: { node: string } };
+    const readme = files.find((f) => f.path === 'README.md')?.content ?? '';
+    if (o.webhooks || o.aiTools) {
+      assert.equal(pkg.engines.node, '>=22.18.0', label(o));
+      assert.match(readme, /Node\.js 22\.18 or later/);
+    } else {
+      assert.equal(pkg.engines.node, '^20.19.0 || >=22.12.0', label(o));
+      assert.match(readme, /Node\.js 20\.19 or later/);
+    }
+    for (const f of files) {
+      for (const line of f.content.split('\n').filter((l) => l.includes('exp:graphql:enable'))) {
+        assert.match(line, /--siteaccess=site\b/, `${label(o)} ${f.path}: ${line}`);
+      }
+      assert.doesNotMatch(f.content, /--key-public|Anonymous Users|frontend-reader/, f.path);
+    }
+    assert.match(readme, /npx github:se7enxweb\/create-exponentialcms server/);
+  }
+  const noSiteaccess = renderProject({ ...base, siteaccess: '' }).find((f) => f.path === 'README.md')?.content ?? '';
+  assert.match(noSiteaccess, /exp:graphql:enable --siteaccess=site --origin/);
+});

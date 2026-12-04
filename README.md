@@ -12,10 +12,10 @@ You need Node 20.19 or later (22.12+ recommended) and Docker (or Podman).
 
 ```sh
 # 1. Exponential 6 with Velocity on http://localhost:8080, the GraphQL API switched on
-npx create-exponentialcms server
+npx github:se7enxweb/create-exponentialcms server
 
 # 2. A React app that reads it (or --framework vue)
-npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes
+npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
 
 # 3. Run it
 cd my-site
@@ -27,7 +27,8 @@ Open **http://localhost:5173**. You see the name of the site's front page as a h
 below it as a list (on a fresh container: the front page and its folders). Change the query in `src/App.tsx`
 (`src/App.vue`) and the page reloads.
 
-Until the packages are on npm, add `--sdk-source github` in step 2. The first start of the container installs the
+After the npm release the same works as `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`
+(no `--sdk-source github`). The first start of the container installs the
 site and takes a minute or two; the command waits and prints the lines for `.env.local`. The administration is on
 http://localhost:8080/admin, user `admin`; the generated password is in the container:
 `docker exec exponential-dev cat var/log/initial-admin-password` (the command never prints it).
@@ -102,7 +103,7 @@ options.
 | | Supported | Tested in CI |
 |---|---|---|
 | Node.js (the command) | 20, 22, 24 | 20, 22, 24 |
-| Node.js (the apps; Vite 8) | 20.19+, 22.12+, 24 | 22 (end to end) |
+| Node.js (the apps; Vite 8) | 20.19+, 22.12+, 24; 22.18+ with `--webhooks` or `--ai-tools` | 22 (end to end) |
 | Vite | 8 (the templates); the code runs on Vite 6 and 7 too | 8 |
 | React | 19 (`@exponentialcms/react` supports 18+) | 19 |
 | Vue | 3.5 (`@exponentialcms/vue` supports 3.4+) | 3.5 |
@@ -115,7 +116,7 @@ options.
 - **Keys never go on the command line.** `--key-env NAME` names the environment variable, `--key-file PATH` a file;
   the key is handed to `exponential-codegen` in its environment only and written nowhere. `--key` is refused.
 - **Only public read keys in the browser.** Everything that starts with `VITE_` is compiled into the bundle. The app
-  reads `VITE_EXPONENTIAL_PUBLIC_KEY` only, and the docs say why: a public read key (`--key-public`) reads, only in
+  reads `VITE_EXPONENTIAL_PUBLIC_KEY` only, and the docs say why: a public read key (of a dedicated reader user) reads, only in
   its siteaccesses, with its own rate limit. Personal, editor and admin keys stay on servers.
 - **Safe writes.** The target must be new or empty (a lone `.git` is fine) and not a symbolic link; every file is
   created exclusively (never over a file, never through a link), and no file lands outside the target.

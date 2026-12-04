@@ -34,11 +34,18 @@ export {
   extractKey,
   IMAGES,
   parseServerArgs,
-  READER_LOGIN,
+  ADMIN_KEY_NAME,
+  API_KEYS_GUIDE,
+  checkImage,
+  IMAGE_REPOSITORY,
+  KEY_NAME_PREFIX,
+  madeKeys,
+  PUBLIC_KEY_COMMAND,
+  publicKeyManualSteps,
   runServer,
   SERVER_USAGE,
 } from './server.js';
-export type { Engine, ServerIo, ServerOptions } from './server.js';
+export type { Engine, MadeKey, ServerIo, ServerOptions } from './server.js';
 export { CONTENT_TYPES_FILE, codegenCommand, installCommand, renderProject, runCommand } from './templates.js';
 export type { ProjectFile, TemplateOptions } from './templates.js';
 export { VERSION } from './version.js';

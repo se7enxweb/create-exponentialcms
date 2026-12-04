@@ -21,7 +21,8 @@ answers that showed it.
 EXPONENTIAL_WEBHOOK_SECRET=... npm run revalidate     # http://127.0.0.1:3001/api/revalidate
 ```
 
-Node 22.18 or later runs the `.ts` file as it is (type stripping); on Node 20, run it with `tsx` or compile it.
+Node 22.18 or later runs the `.ts` file as it is (type stripping), so an app with `--webhooks` (or `--ai-tools`) says
+`"engines": { "node": ">=22.18.0" }`.
 Register `https://<your server>/api/revalidate` as a webhook end point in Exponential (Setup, Webhooks) and put the
 end point's secret into the server's environment. Replace the `invalidate` function with your CDN's purge-by-tag call.
 

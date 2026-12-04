@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkOrigin, dockerRunArgs, extractKey, IMAGES, parseServerArgs, runServer, type ServerIo } from '../src/server.js';
+import { checkImage, checkOrigin, dockerRunArgs, extractKey, IMAGES, madeKeys, parseServerArgs, runServer, type ServerIo } from '../src/server.js';
 import { fakeRunner, type Call } from './helpers.js';
 import type { RunResult } from '../src/run.js';
 
@@ -30,15 +30,34 @@ function io(answer: (call: Call) => Partial<RunResult>, apiOk: () => boolean = (
 
 const has = (call: Call, text: string): boolean => call.args.includes(text);
 
-function site(options: { exists?: string; keyPublic?: boolean; health?: string[] } = {}) {
+interface SiteOptions {
+  exists?: string;
+  /** what the console says: 'list' has exp:graphql:public-key, 'help' only answers its --help, 'none' has neither */
+  publicKey?: 'list' | 'help' | 'none' | 'fails' | 'exists';
+  health?: string[];
+  port?: string;
+  image?: string;
+  env?: string[];
+  keys?: string;
+}
+
+function site(options: SiteOptions = {}) {
   const health = [...(options.health ?? ['starting', 'healthy'])];
+  const pk = options.publicKey ?? 'list';
   return (call: Call): Partial<RunResult> => {
     if (has(call, 'version')) return { stdout: '27.0.1\n' };
     if (has(call, '{{.State.Status}}')) return options.exists ? { stdout: `${options.exists}\n` } : { code: 1, stderr: 'no such object' };
     if (call.args.some((a) => a.includes('.State.Health'))) return { stdout: `${health.length > 1 ? health.shift() : health[0]}\n` };
-    if (has(call, '--help')) return { stdout: options.keyPublic === false ? '--key-for --key-limited' : '--key-for --key-public' };
-    if (has(call, 'exp:user:create')) return { stdout: 'PASS created frontend-reader, password: Secr3t-Pa55word\n' };
-    if (has(call, '--key-public')) return { stdout: `PASS API key expk_publ for frontend-reader (graphql:read), shown once:\n\n    ${PUBLIC}\n` };
+    if (call.args[0] === 'port') return { stdout: `${options.port ?? '127.0.0.1:8080'}\n` };
+    if (call.args.some((a) => a.includes('.Config.Image'))) return { stdout: [options.image ?? IMAGES.velocity, ...(options.env ?? ['EXP_SERVER=velocity'])].join('\n') };
+    if (has(call, 'list') && has(call, 'php')) return { stdout: pk === 'help' || pk === 'none' ? 'exp:graphql:enable\nexp:graphql:keys\n' : 'exp:graphql:enable\nexp:graphql:keys\nexp:graphql:public-key\n' };
+    if (has(call, '--list')) return { stdout: options.keys ?? '{"schema":"exp-graphql-keys/1","keys":[]}' };
+    if (has(call, 'exp:graphql:public-key')) {
+      if (has(call, '--help')) return pk === 'help' ? { stdout: 'Makes a public read key' } : { code: 2, stderr: 'unknown command' };
+      if (pk === 'fails') return { code: 1, stderr: `role missing ${PUBLIC}` };
+      if (pk === 'exists') return { stdout: 'PASS the public read key expk_publ exists already\n' };
+      return { stdout: `PASS made reader and public read key expk_publ, shown once:\n\n    ${PUBLIC}\n` };
+    }
     if (has(call, '--key-for=admin')) return { stdout: `PASS API key expk_admi for admin, shown once:\n\n    ${ADMIN}\n` };
     return {};
   };
@@ -46,7 +65,6 @@ function site(options: { exists?: string; keyPublic?: boolean; health?: string[]
 
 test('defaults: Velocity, port 8080 on 127.0.0.1 only, SQLite, site, the Vite origin', () => {
   const o = parseServerArgs([]);
-  assert.equal(o.image, IMAGES.velocity);
   assert.equal(o.image, 'ghcr.io/se7enxweb/exponential:edge-velocity');
   assert.deepEqual(o.origins, ['http://localhost:5173']);
   const args = dockerRunArgs(o);
@@ -58,67 +76,137 @@ test('defaults: Velocity, port 8080 on 127.0.0.1 only, SQLite, site, the Vite or
   assert.equal(parseServerArgs(['--engine', 'apache']).image, 'ghcr.io/se7enxweb/exponential:edge');
 });
 
+test('--image: a bare tag of the official image, or a full reference', () => {
+  assert.equal(checkImage('edge'), 'ghcr.io/se7enxweb/exponential:edge');
+  assert.equal(checkImage('6.0.15-velocity'), 'ghcr.io/se7enxweb/exponential:6.0.15-velocity');
+  assert.equal(checkImage('registry.example.com:5000/team/exp:dev'), 'registry.example.com:5000/team/exp:dev');
+  assert.equal(checkImage(`ghcr.io/se7enxweb/exponential@sha256:${'a'.repeat(64)}`), `ghcr.io/se7enxweb/exponential@sha256:${'a'.repeat(64)}`);
+  for (const bad of ['Bad Image', 'exponential/', 'ghcr.io/se7enxweb/exponential', 'a/b:-x', 'ghcr.io/x:tag;rm']) {
+    assert.throws(() => checkImage(bad), /--image/, bad);
+  }
+  const o = parseServerArgs(['--image', 'edge']);
+  assert.equal(o.engine, 'apache');
+  assert.equal(parseServerArgs(['--image', 'edge-velocity']).engine, 'velocity');
+});
+
 test('wrong server options are refused', () => {
   assert.throws(() => parseServerArgs(['--engine', 'nginx']), /velocity or apache/);
   assert.throws(() => parseServerArgs(['--port', '70000']), /port/);
   assert.throws(() => parseServerArgs(['--name', '-x; rm']), /--name/);
-  assert.throws(() => parseServerArgs(['--image', 'Bad Image']), /image/);
   assert.throws(() => parseServerArgs(['--admin-email', 'nobody']), /e-mail/);
   assert.throws(() => parseServerArgs(['--siteaccess', '']), /public siteaccess/);
-  assert.throws(() => parseServerArgs(['--origin', 'http://localhost:5173/path']), /scheme/);
   assert.throws(() => parseServerArgs(['--timeout', '1']), /timeout/);
   assert.throws(() => parseServerArgs(['--password', 'x']), /Unknown option/);
-  assert.equal(checkOrigin('https://shop.example.com:8443/'), 'https://shop.example.com:8443');
   assert.deepEqual(parseServerArgs(['--origin', 'http://a.example.com,http://b.example.com']).origins, ['http://a.example.com', 'http://b.example.com']);
 });
 
-test('extractKey takes the full key, not its prefix', () => {
-  assert.equal(extractKey(`PASS API key expk_publ for x, shown once:\n\n    ${PUBLIC}\n`), PUBLIC);
-  assert.equal(extractKey('no key'), undefined);
+test('checkOrigin follows the kernel rule', () => {
+  assert.equal(checkOrigin('https://shop.example.com:8443/'), 'https://shop.example.com:8443');
+  assert.equal(checkOrigin('http://localhost:5173'), 'http://localhost:5173');
+  assert.equal(checkOrigin('HTTP://LOCALHOST'), 'HTTP://LOCALHOST');
+  for (const bad of ['http://localhost:5173/path', 'ftp://example.com', 'http://user@example.com', 'http://-x.example.com', 'http://x.example.com-', 'http://[::1]:5173', 'http://a.example.com?x', 'http://a.example.com:123456', 'http://a_b.example.com']) {
+    assert.throws(() => checkOrigin(bad), /http\(s\):\/\/host/, bad);
+  }
 });
 
-test('a new container: run, wait, enable with the origin and a public key, print the .env lines, never the password', async () => {
-  const t = io(site({ keyPublic: true }));
+test('extractKey takes the full key; madeKeys lists the keys of earlier runs', () => {
+  assert.equal(extractKey(`PASS API key expk_publ for x, shown once:\n\n    ${PUBLIC}\n`), PUBLIC);
+  assert.equal(extractKey('no key'), undefined);
+  const json = 'notice\n{"schema":"exp-graphql-keys/1","keys":[{"prefix":"expk_ab12","name":"create-exponentialcms codegen","owner":"admin","status":"active"},{"prefix":"expk_cd34","name":"create-exponentialcms public","owner":"reader","status":"revoked"},{"prefix":"expk_ef56","name":"mine","owner":"admin","status":"active"},{"prefix":"bad prefix","name":"create-exponentialcms x","owner":"a","status":"active"}]}';
+  assert.deepEqual(madeKeys(json), [{ prefix: 'expk_ab12', name: 'create-exponentialcms codegen', owner: 'admin', status: 'active' }]);
+  assert.deepEqual(madeKeys('not json'), []);
+  assert.deepEqual(madeKeys('{"keys":"x"}'), []);
+});
+
+test('a new container: run, wait, enable without keys, then the public and admin keys; never the password', async () => {
+  const t = io(site());
   assert.equal(await runServer(['--key-public', '--admin-key'], t.value), 0);
   const calls = t.runner.calls.map((c) => c.args.join(' '));
   assert.ok(calls.some((c) => c.startsWith('run -d --name exponential-dev')));
-  const user = t.runner.calls.find((c) => has(c, 'exp:user:create'));
-  assert.ok(user?.args.includes('--group=Anonymous Users'));
-  const enable = t.runner.calls.find((c) => has(c, '--key-public'));
-  assert.deepEqual(enable?.args.slice(4), ['exp:graphql:enable', '--siteaccess=site', '--origin=http://localhost:5173', '--key-for=frontend-reader', '--key-public', '--key-name=create-exponentialcms public', '--apply']);
+  const enables = t.runner.calls.filter((c) => has(c, 'exp:graphql:enable'));
+  assert.deepEqual(enables[0]?.args.slice(4), ['exp:graphql:enable', '--siteaccess=site', '--origin=http://localhost:5173', '--apply']);
+  assert.ok(!calls.some((c) => /Anonymous|exp:user:create|--key-public/.test(c)));
+  const enableAt = calls.findIndex((c) => c.includes('exp:graphql:enable --siteaccess=site --origin'));
+  const keyAt = calls.findIndex((c) => c.includes('exp:graphql:public-key --siteaccess=site --apply'));
+  assert.ok(enableAt >= 0 && keyAt > enableAt);
   const out = t.stdout.join('');
   assert.match(out, /^VITE_EXPONENTIAL_URL=http:\/\/localhost:8080$/m);
   assert.match(out, /^VITE_EXPONENTIAL_SITEACCESS=site$/m);
   assert.match(out, new RegExp(`^VITE_EXPONENTIAL_PUBLIC_KEY=${PUBLIC}$`, 'm'));
   assert.match(out, new RegExp(`^EXPONENTIAL_API_KEY=${ADMIN}$`, 'm'));
-  assert.doesNotMatch(out + t.stderr.join(''), /Secr3t-Pa55word/);
   assert.match(out, /docker exec exponential-dev cat var\/log\/initial-admin-password/);
+  assert.doesNotMatch(out + t.stderr.join(''), /Warning/);
   assert.match(t.fetches[0] ?? '', /^http:\/\/127\.0\.0\.1:8080\/api\/graphql site /);
-  // Velocity: no Apache fix
   assert.ok(!t.runner.calls.some((c) => has(c, '-u')));
 });
 
-test('without --key-public: anonymous reads, no user, no key line', async () => {
+test('the public key command found by its --help', async () => {
+  const t = io(site({ publicKey: 'help' }));
+  assert.equal(await runServer(['--key-public'], t.value), 0);
+  assert.match(t.stdout.join(''), new RegExp(`VITE_EXPONENTIAL_PUBLIC_KEY=${PUBLIC}`));
+});
+
+test('the public key never stops the command: no kernel command, or a failure, is a warning with the manual steps', async () => {
+  for (const publicKey of ['none', 'fails'] as const) {
+    const t = io(site({ publicKey }));
+    assert.equal(await runServer(['--key-public'], t.value), 0, publicKey);
+    const out = t.stdout.join('');
+    const err = t.stderr.join('');
+    assert.match(out, /^VITE_EXPONENTIAL_URL=http:\/\/localhost:8080$/m);
+    assert.doesNotMatch(out, /PUBLIC_KEY/);
+    assert.match(err, /Warning: /);
+    assert.match(err, /dedicated reader user whose role grants content\/read and apikey\/create/);
+    assert.match(err, /exp:graphql:keys --create --for=reader --scope=graphql:read --key-siteaccess=site --public/);
+    assert.match(err, /doc\/eng-us\/guides\/api-keys\.md/);
+    assert.doesNotMatch(err, new RegExp(PUBLIC));
+  }
+  const none = io(site({ publicKey: 'none' }));
+  await runServer(['--key-public'], none.value);
+  assert.ok(!none.runner.calls.some((c) => has(c, '--apply') && has(c, 'exp:graphql:public-key')));
+});
+
+test('re-runs: earlier keys are listed with the revoke command; no second admin key; an existing public key is said', async () => {
+  const keys = '{"schema":"exp-graphql-keys/1","keys":[{"prefix":"expk_ab12","name":"create-exponentialcms codegen","owner":"admin","status":"active"},{"prefix":"expk_cd34","name":"create-exponentialcms public","owner":"reader","status":"active"}]}';
+  const t = io(site({ exists: 'running', keys, publicKey: 'exists' }));
+  assert.equal(await runServer(['--key-public', '--admin-key'], t.value), 0);
+  const out = t.stdout.join('');
+  const err = t.stderr.join('');
+  assert.match(out, /expk_ab12 {2}"create-exponentialcms codegen" {2}admin {2}active {3}revoke: docker exec exponential-dev php bin\/php\/console exp:graphql:keys --revoke=expk_ab12 --apply/);
+  assert.match(out, /--revoke=expk_cd34/);
+  assert.ok(!t.runner.calls.some((c) => has(c, '--key-for=admin')));
+  assert.match(err, /exists already \(expk_ab12\): not making another/);
+  assert.match(err, /public read key exists already \(expk_publ\)/);
+  assert.doesNotMatch(out, /PUBLIC_KEY=|EXPONENTIAL_API_KEY=/);
+});
+
+test('without keys: no key steps at all', async () => {
   const t = io(site());
   assert.equal(await runServer([], t.value), 0);
-  assert.ok(!t.runner.calls.some((c) => has(c, 'exp:user:create')));
+  assert.ok(!t.runner.calls.some((c) => has(c, 'exp:graphql:keys') || has(c, 'exp:graphql:public-key')));
   assert.doesNotMatch(t.stdout.join(''), /PUBLIC_KEY|EXPONENTIAL_API_KEY/);
 });
 
-test('an image without public keys: a note, anonymous reads', async () => {
-  const t = io(site({ keyPublic: false }));
-  assert.equal(await runServer(['--key-public'], t.value), 0);
-  assert.match(t.stderr.join(''), /no public read keys/);
-  assert.ok(!t.runner.calls.some((c) => has(c, '--key-public')));
-});
-
-test('an existing stopped container is started again, never removed; Apache gets the CGIPassAuth fix', async () => {
-  const t = io(site({ exists: 'exited' }));
-  assert.equal(await runServer(['--engine', 'apache'], t.value), 0);
+test('an existing container keeps its own port and image; the engine comes from it', async () => {
+  const t = io(site({ exists: 'exited', port: '127.0.0.1:9090', image: IMAGES.apache, env: ['PATH=/usr/bin', 'EXP_SERVER=apache'] }));
+  assert.equal(await runServer([], t.value), 0);
   const calls = t.runner.calls.map((c) => c.args[0]);
   assert.ok(calls.includes('start'));
   assert.ok(!calls.includes('run') && !calls.includes('rm'));
+  assert.match(t.stderr.join(''), /runs with port 9090 \(not 8080\) and image ghcr\.io\/se7enxweb\/exponential:edge \(not .*edge-velocity\)/);
+  assert.match(t.stdout.join(''), /^VITE_EXPONENTIAL_URL=http:\/\/localhost:9090$/m);
+  assert.match(t.fetches[0] ?? '', /^http:\/\/127\.0\.0\.1:9090\//);
+  // the real image is Apache: the CGIPassAuth step runs although --engine was not given
   assert.ok(t.runner.calls.some((c) => c.args[1] === '-u' && c.args.join(' ').includes('CGIPassAuth')));
+  // and a Velocity container asked for with --engine apache gets no Apache step
+  const v = io(site({ exists: 'running' }));
+  assert.equal(await runServer(['--engine', 'apache'], v.value), 0);
+  assert.ok(!v.runner.calls.some((c) => has(c, '-u')));
+});
+
+test('an existing container without port 8080 published is refused', async () => {
+  const t = io((call) => (call.args[0] === 'port' ? { code: 1, stderr: 'no public port' } : site({ exists: 'running' })(call)));
+  assert.equal(await runServer([], t.value), 1);
+  assert.match(t.stderr.join(''), /does not publish port 8080/);
 });
 
 test('an API that does not answer gets one restart', async () => {
@@ -154,7 +242,9 @@ test('--dry-run prints the commands and runs nothing; --help', async () => {
   assert.equal(t.runner.calls.length, 0);
   const out = t.stdout.join('');
   assert.match(out, /^podman run -d --name exponential-dev -p 127\.0\.0\.1:8080:8080 /m);
-  assert.match(out, /'--group=Anonymous Users'/);
+  assert.match(out, /^podman exec exponential-dev php bin\/php\/console exp:graphql:enable --siteaccess=site --origin=http:\/\/localhost:5173 --apply$/m);
+  assert.match(out, /exp:graphql:public-key --siteaccess=site --apply/);
+  assert.doesNotMatch(out, /Anonymous/);
   const help = io(() => ({}));
   assert.equal(await runServer(['--help'], help.value), 0);
   assert.match(help.stdout.join(''), /--engine velocity\|apache/);
