@@ -146,6 +146,20 @@ try {
   check('unknown alias: 404', missing.status === 404, String(missing.status));
   const missing2 = await get('/news/no-such-page-e2e');
   check('unknown nested alias: 404', missing2.status === 404, String(missing2.status));
+  if (framework === 'next') {
+    // the Cache Components profiles: 'max' for a page, 'minutes' for a 404 (the first request already answered 404)
+    check('next: a page is cached (cacheLife max)', /s-maxage=2592000/.test(article.headers.get('cache-control') ?? ''), article.headers.get('cache-control') ?? '');
+    const again = await get('/no-such-page-e2e');
+    check('next: a 404 is cached for minutes only', again.status === 404 && /s-maxage=60\b/.test(again.headers.get('cache-control') ?? ''), again.headers.get('cache-control') ?? '');
+    const direct = await get('/exp-draft/news/hello-world');
+    check('next: /exp-draft without draft mode is 404', direct.status === 404, String(direct.status));
+  }
+  // the site fails (5xx on every request): an error of the server, never a 404 for a page that may exist
+  mock.mock.faults.serverError({ times: Infinity, endpoint: 'graphql' });
+  const failing = await get('/media/harbour');
+  mock.mock.faults.clear();
+  if (framework === 'nuxt') check('site down: 502', failing.status === 502, String(failing.status));
+  else check('site down: a 5xx, not 404', failing.status >= 500, String(failing.status));
   if (framework === 'astro') {
     // the static page of the content collection, read by the content loader at build time (the front page's children)
     const archive = await get('/archive');
@@ -197,6 +211,19 @@ try {
   check('preview page: no cache tags', tagHeaders.every((h) => !preview.headers.has(h)), tagHeaders.filter((h) => preview.headers.has(h)).join(','));
   const published = await get('/news/hello-world');
   check('published page: no draft without the cookie', published.status === 200 && !published.text.includes('Hello draft') && published.text.includes('Hello world'));
+  if (framework === 'next' || framework === 'nuxt') {
+    // the token alone (no Next.js draft mode, no signature of this server), and a made-up cookie: the cached page,
+    // and not one request to the site
+    for (const [label, forged] of [['the token alone', `exp_preview=${token}`], ['a made-up cookie', `exp_preview=forged-token; exp_preview_sig=${'0'.repeat(64)}; __prerender_bypass=forged`]]) {
+      const before = mock.mock.requests.length;
+      const r = await get('/news/hello-world', { Cookie: forged });
+      // Next.js: a made-up draft-mode cookie reaches /exp-draft, which answers 404 (draft mode is not on) without a request
+      const published = r.status === 200 && r.text.includes('Hello world') && !isPrivate(r.headers);
+      const refused = framework === 'next' && label === 'a made-up cookie' && r.status === 404;
+      check(`forged preview (${label}): ${refused ? '404, not the draft' : 'the cached published page'}`, (published || refused) && !r.text.includes('Hello draft'), `${r.status} ${r.headers.get('cache-control') ?? ''}`);
+      check(`forged preview (${label}): no request to the site`, mock.mock.requests.length === before, `${mock.mock.requests.length - before} requests`);
+    }
+  }
   const exit = await get('/api/preview/exit?to=%2Fnews%2Fhello-world', { Cookie: cookie });
   const cleared = (exit.headers.getSetCookie?.() ?? []).join('\n');
   check('preview exit: redirect to the page', exit.status >= 300 && exit.status < 400 && new URL(exit.headers.get('location') ?? '', base).pathname === '/news/hello-world');
