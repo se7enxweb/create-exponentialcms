@@ -147,7 +147,7 @@ test('every starter: the webhook route verifies the signature over the raw body;
   // the proxy needs the token and Next.js draft mode; it leaves out the API, /exp-draft itself, assets and files
   assert.match(file(next, 'src/proxy.ts'), /\{ type: 'cookie', key: 'exp_preview' \},\s*\{ type: 'cookie', key: '__prerender_bypass' \}/);
   assert.ok(file(next, 'src/proxy.ts').includes(String.raw`'/((?!api/|exp-draft(?:/|$)|_next/|favicon\\.ico|.*\\.[a-z0-9]+$).*)'`));
-  assert.match(file(next, 'src/app/exp-draft/[[...path]]/page.tsx'), /if \(!\(await draftMode\(\)\)\.isEnabled\) notFound\(\);\n  return \(\n    <Suspense/);
+  assert.match(file(next, 'src/app/exp-draft/[[...path]]/page.tsx'), /if \(!\(await draftMode\(\)\)\.isEnabled\) notFound\(\);\n {2}return \(\n {4}<Suspense/);
   assert.equal(next.some((f) => f.path === 'next-env.d.ts'), false, 'next-env.d.ts is generated and ignored, as in the Next.js default');
   assert.match(file(next, '.gitignore'), /^next-env\.d\.ts$/m);
   assert.match(file(next, 'src/app/api/revalidate/route.ts'), /revalidateTag\(tag, \{ expire: 0 \}\)/);
