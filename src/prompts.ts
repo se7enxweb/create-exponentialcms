@@ -1,0 +1,74 @@
+/**
+ * The questions of the wizard (readline), for every option the command line left open.
+ */
+
+import { createInterface } from 'node:readline/promises';
+import type { Readable, Writable } from 'node:stream';
+import { checkDir, checkSiteaccess, checkUrl, DEFAULTS, UsageError, type Framework, type ProjectOptions } from './options.js';
+
+/** Asks one question and returns the answer (the default when the answer is empty). */
+export type Ask = (question: string, fallback: string) => Promise<string>;
+
+/**
+ * A question asker on a terminal.
+ *
+ * @example
+ * ```ts
+ * const { ask, close } = terminalAsk(process.stdin, process.stdout);
+ * const name = await ask('Directory', 'my-site');
+ * close();
+ * ```
+ */
+export function terminalAsk(input: Readable, output: Writable): { ask: Ask; close: () => void } {
+  const rl = createInterface({ input, output });
+  return {
+    ask: async (question, fallback) => {
+      const answer = (await rl.question(`${question}${fallback ? ` (${fallback})` : ''}: `)).trim();
+      return answer === '' ? fallback : answer;
+    },
+    close: () => rl.close(),
+  };
+}
+
+async function askChecked<T>(ask: Ask, question: string, fallback: string, check: (value: string) => T): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const answer = await ask(question, fallback);
+    try {
+      return check(answer);
+    } catch (error) {
+      if (attempt >= 2 || !(error instanceof UsageError)) throw error;
+      // asked again with the reason
+      await ask(`  ${error.message}. Press Enter to try again`, '');
+    }
+  }
+}
+
+function yesNo(value: string): boolean {
+  if (/^(y|yes)$/i.test(value)) return true;
+  if (/^(n|no)$/i.test(value)) return false;
+  throw new UsageError('answer y or n');
+}
+
+/**
+ * Asks for every option not given on the command line.
+ *
+ * @example
+ * ```ts
+ * const answers = await askMissing({ framework: 'vue' }, ask); // asks the directory, the site ...
+ * ```
+ */
+export async function askMissing(partial: Partial<ProjectOptions>, ask: Ask): Promise<Partial<ProjectOptions>> {
+  const out: Partial<ProjectOptions> = { ...partial };
+  out.dir ??= await askChecked(ask, 'Directory', DEFAULTS.dir, checkDir);
+  out.framework ??= await askChecked(ask, 'Framework, react or vue', DEFAULTS.framework, (v): Framework => {
+    if (v === 'react' || v === 'vue') return v;
+    throw new UsageError('answer react or vue');
+  });
+  out.url ??= await askChecked(ask, 'Address of the Exponential site', DEFAULTS.url, checkUrl);
+  out.siteaccess ??= await askChecked(ask, 'Siteaccess (empty: the host\'s own)', DEFAULTS.siteaccess, checkSiteaccess);
+  out.codegen ??= await askChecked(ask, 'Generate TypeScript types of the content classes (needs a signed-in key)? y/n', 'n', yesNo);
+  out.webhooks ??= await askChecked(ask, 'Add a webhook receiver that purges a CDN? y/n', 'n', yesNo);
+  out.aiTools ??= await askChecked(ask, 'Add the read tools for AI agents? y/n', 'n', yesNo);
+  out.install ??= await askChecked(ask, 'Install the dependencies now? y/n', 'y', yesNo);
+  return out;
+}

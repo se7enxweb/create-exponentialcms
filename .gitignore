@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build-test/
+coverage/
+.e2e/
+*.tgz
+.env
+.env.local

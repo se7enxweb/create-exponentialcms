@@ -1,0 +1,28 @@
+# --codegen, --key-env, --key-file
+
+```sh
+EXPONENTIAL_API_KEY=expk_... npx create-exponentialcms my-site --codegen --key-env EXPONENTIAL_API_KEY --install
+npx create-exponentialcms my-site --codegen --key-file ~/.config/exponential/read-key --install
+```
+
+`--codegen` adds `@exponentialcms/codegen` and `@exponentialcms/datatypes`, a `codegen` script
+(`exponential-codegen --url <url> --siteaccess <siteaccess> --out src/content-types.ts`), and switches the App to the
+generated types: the query also asks for `classIdentifier`, and its type is `Pick<AnyContent, 'id' | 'name' |
+'classIdentifier'>`, so `classIdentifier` is the union of your site's class identifiers.
+
+After the install the wizard runs the generator against the site. It needs a key of a **signed-in user**:
+`contentClasses` is not readable anonymously or with a public read key (`INTROSPECTION_DISABLED` / 401). Make one with
+`npx create-exponentialcms server --admin-key`, in the administration (My account, API keys), or with
+`exp:graphql:enable --key-for=<login> --apply`.
+
+- The key is **never** a command-line argument (`--key` is refused): `--key-env NAME` names the variable that holds
+  it, `--key-file PATH` a file whose first line it is. The wizard hands it to the generator in its environment only
+  (`EXPONENTIAL_API_KEY`) and writes it nowhere.
+- Without a key, or without `--install`, `src/content-types.ts` is a placeholder (`AnyContent` with `id`, `name`,
+  `classIdentifier`) that compiles; run the generator later:
+
+  ```sh
+  EXPONENTIAL_API_KEY=expk_... npm run codegen
+  ```
+
+- Regenerate when the classes change. In CI, `exponential-codegen ... --check` fails when the file is stale.

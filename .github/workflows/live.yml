@@ -1,0 +1,40 @@
+name: Live integration
+
+# Scaffolds the React and the Vue app every day and renders them against a live Exponential 6 site. The site's
+# address and an optional read key (used for --codegen only) are repository secrets: EXPONENTIAL_LIVE_URL,
+# EXPONENTIAL_LIVE_KEY. Reads only, never writes. Skipped when EXPONENTIAL_LIVE_URL is empty.
+
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: render against a live Exponential 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPONENTIAL_LIVE_URL: ${{ secrets.EXPONENTIAL_LIVE_URL }}
+      EXPONENTIAL_LIVE_KEY: ${{ secrets.EXPONENTIAL_LIVE_KEY }}
+    steps:
+      - name: Skip without a site
+        if: ${{ env.EXPONENTIAL_LIVE_URL == '' }}
+        run: echo "::notice::the secret EXPONENTIAL_LIVE_URL is not set; skipped"
+      - uses: actions/checkout@v4
+        if: ${{ env.EXPONENTIAL_LIVE_URL != '' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.EXPONENTIAL_LIVE_URL != '' }}
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: ${{ env.EXPONENTIAL_LIVE_URL != '' }}
+      - name: Scaffold, build and render against the live site
+        if: ${{ env.EXPONENTIAL_LIVE_URL != '' }}
+        run: |
+          [ -n "$EXPONENTIAL_LIVE_KEY" ] && echo "::add-mask::$EXPONENTIAL_LIVE_KEY"
+          npm run e2e:live
