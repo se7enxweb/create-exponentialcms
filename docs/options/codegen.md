@@ -26,3 +26,13 @@ After the install the wizard runs the generator against the site. It needs a key
   ```
 
 - Regenerate when the classes change. In CI, `exponential-codegen ... --check` fails when the file is stale.
+
+## The full-stack starters
+
+`next`, `nuxt`, `sveltekit` and `astro` always carry the codegen script, `@exponentialcms/codegen`,
+`@exponentialcms/datatypes` and the types file: `src/exponential/types.ts` (Next.js, Astro),
+`shared/exponential/types.ts` (Nuxt), `src/lib/exponential/types.ts` (SvelteKit). The page query's types (`Page`,
+`ChildItem`) are built from it, so the pages are checked against your classes. `--codegen` is on by default for them:
+with a key and `--install` the wizard runs the generator once. Without a key (or with `--no-codegen`) the file is a
+placeholder with what the generator writes for a standard install (folder, article, image, user), and the app
+compiles and runs with it.

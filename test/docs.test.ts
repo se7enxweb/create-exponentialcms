@@ -6,7 +6,8 @@ import { join } from 'node:path';
 async function docs(): Promise<[string, string][]> {
   const root = process.cwd();
   const files = ['README.md', ...(await readdir(join(root, 'docs'))).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
-    ...(await readdir(join(root, 'docs', 'options'))).map((f) => `docs/options/${f}`)];
+    ...(await readdir(join(root, 'docs', 'options'))).map((f) => `docs/options/${f}`),
+    ...(await readdir(join(root, 'docs', 'frameworks'))).map((f) => `docs/frameworks/${f}`)];
   return Promise.all(files.map(async (f) => [f, await readFile(join(root, f), 'utf8')] as [string, string]));
 }
 
@@ -24,5 +25,18 @@ test('the copy-paste commands work before the npm release', async () => {
   for (const file of ['README.md', 'docs/getting-started.md', 'docs/hello-world-snippet.md', 'docs/options/server.md']) {
     const text = (await docs()).find(([f]) => f === file)?.[1] ?? '';
     assert.match(text, /npx github:se7enxweb\/create-exponentialcms server/, file);
+  }
+});
+
+test('one guide per full-stack starter, listed in getting-started, the README and the framework option', async () => {
+  const all = Object.fromEntries(await docs());
+  for (const framework of ['next', 'nuxt', 'sveltekit', 'astro']) {
+    const guide = all[`docs/frameworks/${framework}.md`] ?? '';
+    assert.match(guide, new RegExp(`--framework ${framework}`), framework);
+    for (const topic of ['/api/revalidate', '/api/preview', 'npm run codegen', '## Security']) assert.ok(guide.includes(topic), `${framework}: ${topic}`);
+    assert.doesNotMatch(guide, /alpha\.se7enx|\.my\.se7enx/, `${framework}: an internal host`);
+    for (const file of ['docs/getting-started.md', 'README.md', 'docs/options/framework.md']) {
+      assert.ok((all[file] ?? '').includes(`frameworks/${framework}.md`), `${file} links ${framework}`);
+    }
   }
 });

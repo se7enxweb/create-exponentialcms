@@ -15,5 +15,19 @@
   warning (a public read key through the kernel's `exp:graphql:public-key` where the image has it), re-runs list
   the keys made before, and an existing container is used with its own port and image.
 - Added: safe writes (a new or empty target, no symbolic links, exclusive creates), keys never on the command line.
+- Added: the full-stack starters `--framework next|nuxt|sveltekit|astro` (Next.js 16 App Router, Nuxt 4, SvelteKit 3,
+  Astro 7; TypeScript 6 strict) on the SDK adapters: a home page and a catch-all page by URL alias (name, rich text,
+  an image alias, the children as links, 404 for an unknown alias), server-side data with the framework's cache and
+  Exponential's cache tags (Next.js `'use cache'` + `cacheTag()`; Nuxt's Nitro storage with a tag index; SvelteKit's
+  handle hooks and `Cache-Tag`; Astro's content loader and `Cache-Tag`), `/api/revalidate` checking the HMAC
+  signature over the raw body, draft previews (`/api/preview` with an HttpOnly cookie, same-site redirects, pages
+  sent `private, no-store`, `/api/preview/exit`), the generated types of the site used by the page query (codegen
+  on by default, a compiling placeholder without a key), `.env.example` with every variable, and a README.
+- Added: one guide per starter (`docs/frameworks/`), and the starters in getting started, the options and the
+  README.
+- Added: the end-to-end test of the starters: each is scaffolded with `--sdk-source github`, installed,
+  type-checked and built, and its production server is checked against `@exponentialcms/mock` (pages, 404, signed
+  and badly signed webhooks and the purge, preview cookie, redirects and the draft); CI runs one job per starter, and
+  the daily live job checks them against `EXPONENTIAL_LIVE_URL`.
 - Added: the end-to-end test `npm run e2e` (scaffold, install from GitHub, typecheck, `vite build`, render against
   `@exponentialcms/mock`) and the daily live render test.

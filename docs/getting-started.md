@@ -1,7 +1,8 @@
 # Getting started
 
 The golden path of the Exponential TypeScript SDK in detail: Exponential 6 in a container, a React or Vue app on
-Vite, and a typed query on the page. Every command here is meant to be copied as it is.
+Vite, and a typed query on the page; then the full-stack starters for Next.js, Nuxt, SvelteKit and Astro. Every
+command here is meant to be copied as it is.
 
 > Status: 1.0.0, not published yet; use `--sdk-source github` until the packages are on npm.
 
@@ -88,6 +89,32 @@ type. With `--codegen` the types come from the site itself ([options/codegen.md]
 Rich text and images: `<RichText>` and `<ExpImage>` of `@exponentialcms/react`, `<ExpRichText>` and `<ExpImage>` of
 `@exponentialcms/vue`, both already installed (see their READMEs).
 
+## Full-stack starters
+
+The React and Vue apps above query the site from the browser. For a site rendered on the server, with caching,
+webhooks and previews, take one of the full-stack starters. Each is pre-wired with the generated types of the site,
+a cache that a signed webhook purges by tag, and draft previews:
+
+| `--framework` | Framework | Cache | Development server | Guide |
+|---|---|---|---|---|
+| `next` | Next.js 16 App Router | `'use cache'` + `cacheTag()`, `revalidateTag()` from `/api/revalidate` | http://localhost:3000 | [frameworks/next.md](frameworks/next.md) |
+| `nuxt` | Nuxt 4 | Nitro cache storage with a tag index | http://localhost:3000 | [frameworks/nuxt.md](frameworks/nuxt.md) |
+| `sveltekit` | SvelteKit 3, Svelte 5 | `Cache-Tag` from the handle hook, for a CDN | http://localhost:5173 | [frameworks/sveltekit.md](frameworks/sveltekit.md) |
+| `astro` | Astro 7 | `Cache-Tag` for a CDN; a content collection read at build time | http://localhost:4321 | [frameworks/astro.md](frameworks/astro.md) |
+
+```sh
+EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+cd my-site
+npm run dev
+```
+
+The key (of a signed-in user, from `server --admin-key`) is only for the types; without it the types file is a
+placeholder and the app runs anyway. Every starter has a home page and a page per URL alias (name, rich text, an
+image alias, the children as links; 404 for an unknown alias), `/api/revalidate` for Exponential's webhooks (HMAC
+checked over the raw body), and `/api/preview?token=...&to=/path` for drafts (HttpOnly cookie, pages sent `private,
+no-store`). All Exponential variables are read on the server only; see `.env.example` in the app. The starters need
+newer Node.js versions than the SPAs: Next.js 20.9+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ (24 works for all).
+
 ## Keys
 
 Anonymous reads are enough for public content. A front end that wants its own rate limit uses a **public read key**:
@@ -122,4 +149,5 @@ the environment of a server or your shell, never in the app.
 
 - [hello-world-snippet.md](hello-world-snippet.md): the same in one page to copy
 - [options/](options/): every option
+- [frameworks/](frameworks/): the Next.js, Nuxt, SvelteKit and Astro starters, one guide each
 - [@exponentialcms/client](https://github.com/se7enxweb/exponentialcms-client): requests, errors, cache tags, previews

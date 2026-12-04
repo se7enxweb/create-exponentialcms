@@ -3,8 +3,9 @@
 [![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
 
 Start a front end on the [Exponential CMS](https://github.com/se7enxweb/exponential) in five minutes: a React or Vue
-app on Vite and TypeScript that renders a typed query in about ten lines, and one command that runs Exponential 6
-with Velocity in a container for it to read.
+app on Vite and TypeScript that renders a typed query in about ten lines, full-stack starters for **Next.js, Nuxt,
+SvelteKit and Astro** (server rendering, cache tags, a webhook route, draft previews, the generated types of your
+site), and one command that runs Exponential 6 with Velocity in a container for them to read.
 
 > Status: 1.0.0, not published yet; use `--sdk-source github` until the packages are on npm.
 
@@ -61,6 +62,30 @@ export default function App() {
 The Vue variant, the client and the container without Node: [docs/hello-world-snippet.md](docs/hello-world-snippet.md).
 More detail, React and Vue side by side, and troubleshooting: [docs/getting-started.md](docs/getting-started.md).
 
+## Full-stack starters
+
+`--framework next|nuxt|sveltekit|astro` writes a complete server-rendered site, pre-wired with:
+
+- **the generated types** of the site's content classes (`npm run codegen`, run once by the wizard when a key is
+  given), used by the page query and the pages;
+- **pages**: the front page and a catch-all page by URL alias (name, rich text, an image alias, the children as
+  links), 404 for an unknown alias;
+- **caching by cache tag** and `/api/revalidate`, the webhook route that checks the HMAC signature over the raw
+  body and drops exactly the pages a content change concerns;
+- **draft previews**: `/api/preview?token=...&to=/path` sets an HttpOnly cookie and redirects on the site only;
+  the draft pages are sent `private, no-store`; `/api/preview/exit` leaves.
+
+```sh
+EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+```
+
+| Starter | Framework | Cache | Guide |
+|---|---|---|---|
+| `next` | Next.js 16 App Router | `'use cache'` + `cacheTag()`, `revalidateTag()` | [docs/frameworks/next.md](docs/frameworks/next.md) |
+| `nuxt` | Nuxt 4 | Nitro cache storage + tag index | [docs/frameworks/nuxt.md](docs/frameworks/nuxt.md) |
+| `sveltekit` | SvelteKit 3, Svelte 5 | `Cache-Tag` from the handle hooks | [docs/frameworks/sveltekit.md](docs/frameworks/sveltekit.md) |
+| `astro` | Astro 7 | `Cache-Tag`; a content loader collection at build | [docs/frameworks/astro.md](docs/frameworks/astro.md) |
+
 ## Options
 
 Run it without options to be asked; every question is also a flag, so CI runs it without a terminal.
@@ -68,11 +93,11 @@ Run it without options to be asked; every question is also a flag, so CI runs it
 | Option | What it does | Docs |
 |---|---|---|
 | `[dir]`, `--dir DIR` | the new app's directory; must be new or empty | [target](docs/options/target.md) |
-| `--framework react\|vue` | the template: `react-vite` or `vue-vite` (default react) | [framework](docs/options/framework.md) |
+| `--framework react\|vue\|next\|nuxt\|sveltekit\|astro` | the template: `react-vite`, `vue-vite`, or a full-stack starter (default react) | [framework](docs/options/framework.md) |
 | `--url URL`, `--siteaccess NAME` | the site, written to `.env.local` (default http://localhost:8080, the host's siteaccess) | [site](docs/options/site.md) |
-| `--codegen` | TypeScript types of the site's content classes; the App uses them | [codegen](docs/options/codegen.md) |
+| `--codegen`, `--no-codegen` | TypeScript types of the site's content classes; the App uses them (on by default for the starters) | [codegen](docs/options/codegen.md) |
 | `--key-env NAME`, `--key-file PATH` | where the signed-in key for `--codegen` is (never the key on the command line) | [codegen](docs/options/codegen.md) |
-| `--webhooks` | `server/revalidate.ts`: a webhook receiver that purges a CDN by cache tag | [webhooks](docs/options/webhooks.md) |
+| `--webhooks` | react, vue: `server/revalidate.ts`, a webhook receiver that purges a CDN by cache tag (the starters always have `/api/revalidate`) | [webhooks](docs/options/webhooks.md) |
 | `--ai-tools` | `ai/tools.ts`: the read tools of `@exponentialcms/ai-tools` for AI agents | [ai-tools](docs/options/ai-tools.md) |
 | `--package-manager npm\|pnpm\|yarn\|bun` | the install and the commands shown (default: the one that started it) | [package manager](docs/options/package-manager.md) |
 | `--sdk-source npm\|github` | the @exponentialcms packages from npm (default) or pinned GitHub commits | [sdk source](docs/options/sdk-source.md) |
@@ -84,6 +109,8 @@ Exit codes: 0 done; 1 a step after writing failed (install, codegen; the message
 line or a target that cannot be written (nothing written).
 
 ## What you get
+
+The single-page apps (the starters' layouts are in their guides):
 
 ```text
 my-site/
@@ -106,10 +133,12 @@ options.
 |---|---|---|
 | Node.js (the command) | 20, 22, 24 | 20, 22, 24 |
 | Node.js (the apps; Vite 8) | 20.19+, 22.12+, 24; 22.18+ with `--webhooks` or `--ai-tools` | 22 (end to end) |
+| Node.js (the starters) | Next.js 20.9+, SvelteKit 22.17+, Nuxt 22.22.3+, Astro 22.23.4+ | 24 (end to end) |
+| Next.js, Nuxt, SvelteKit, Astro | 16 (App Router), 4, 3 (Svelte 5), 7 | the same |
 | Vite | 8 (the templates); the code runs on Vite 6 and 7 too | 8 |
 | React | 19 (`@exponentialcms/react` supports 18+) | 19 |
 | Vue | 3.5 (`@exponentialcms/vue` supports 3.4+) | 3.5 |
-| TypeScript | 5.9 | 5.9 |
+| TypeScript | 5.9 (the SPAs), 6.0 (the starters) | 5.9, 6.0 |
 | Exponential | 6.0.15 and later (GraphQL API; public read keys: 6.0.15) | the mock daily, a live site daily |
 | Package managers | npm, pnpm, yarn, bun | npm |
 
@@ -117,6 +146,10 @@ options.
 
 - **Keys never go on the command line.** `--key-env NAME` names the environment variable, `--key-file PATH` a file;
   the key is handed to `exponential-codegen` in its environment only and written nowhere. `--key` is refused.
+- **The starters keep every key on the server.** All their Exponential variables are read on the server
+  (`server-only`, `$app/env/private`, `astro:env/server`, Nitro's `server/`); none has a public prefix, and the
+  tests check that no browser code reads one. The webhook secret never leaves the server; previews need a token
+  checked by the site, the cookie is HttpOnly, redirects stay on the site and drafts are never cached.
 - **Only public read keys in the browser.** Everything that starts with `VITE_` is compiled into the bundle. The app
   reads `VITE_EXPONENTIAL_PUBLIC_KEY` only, and the docs say why: a public read key (of a dedicated reader user) reads, only in
   its siteaccesses, with its own rate limit. Personal, editor and admin keys stay on servers.
@@ -133,8 +166,15 @@ options.
 ```sh
 npm ci
 npm run lint && npm run typecheck && npm test && npm run build
-npm run e2e          # scaffolds, installs (--sdk-source github), typechecks, builds and renders four apps
+npm run e2e          # scaffolds, installs (--sdk-source github), typechecks, builds and checks every template
 ```
+
+`npm run e2e` makes the React and Vue apps (rendered in a DOM) and the four starters: each is built and its
+production server is started against `@exponentialcms/mock` and checked over HTTP (the front page, a content page,
+a 404, a signed and a badly signed webhook and the change it purges, the preview cookie, redirects and the draft).
+`E2E_APPS=nuxt npm run e2e` runs one; the starters need Node.js 24 (or 22.23+). The files of the starters live in
+`templates/`; after a change run `node scripts/embed-templates.mjs` (the tests fail while `src/generated/starter-files.ts` is
+out of date).
 
 `npm run e2e` needs network access to GitHub; `EXPONENTIAL_MOCK_SPEC` overrides where `@exponentialcms/mock` comes
 from. `npm run e2e:live` does the same against `EXPONENTIAL_LIVE_URL` (anonymous reads; `EXPONENTIAL_LIVE_KEY` for

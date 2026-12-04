@@ -33,3 +33,11 @@ end point's secret into the server's environment. Replace the `invalidate` funct
 - drops a delivery it has already handled (delivery is at least once);
 - answers 500 when the purge fails, so Exponential retries;
 - listens on 127.0.0.1: put it behind your proxy with TLS.
+
+## The full-stack starters
+
+`next`, `nuxt`, `sveltekit` and `astro` always have their webhook route, `/api/revalidate`, in the app itself (no
+separate server, `--webhooks` changes nothing and `--no-webhooks` is refused): Next.js revalidates the Next.js cache by
+tag, Nuxt drops the pages of the tags from Nitro's cache storage, SvelteKit and Astro hand the tags to your CDN's
+purge. The secret is `EXPONENTIAL_WEBHOOK_SECRET` in the app's environment; without it the route answers 503. See
+the guide of each starter in [../frameworks/](../frameworks/).

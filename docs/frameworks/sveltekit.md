@@ -1,0 +1,66 @@
+# SvelteKit starter (`--framework sveltekit`)
+
+A SvelteKit 3 (Svelte 5) site on Exponential with adapter-node: pages loaded on the server, the purge tags of every
+page in a `Cache-Tag` header for a CDN, a webhook route that hands the tags of a change to your CDN's purge, draft
+previews for editors, and the generated TypeScript types of the site's content classes.
+
+## Make it
+
+```sh
+EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework sveltekit --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+cd my-site
+npm run dev
+```
+
+Open http://localhost:5173. SvelteKit 3 needs Node.js 22.17 or later and TypeScript 6 (the starter pins it).
+
+## What you get
+
+| Path | What it does |
+|---|---|
+| `src/routes/[...path]/+page.server.ts` | every page, loaded on the server; 404 for an unknown alias |
+| `src/routes/[...path]/+page.svelte`, `src/lib/ContentView.svelte` | the content of a page |
+| `src/hooks.server.ts` | `exponentialHandle()`: `Cache-Tag` on every page; previews `private, no-store`, no tags |
+| `src/routes/api/revalidate/+server.ts` | Exponential's webhook: the tags of a change, for your CDN's purge |
+| `src/routes/api/preview/+server.ts`, `exit/+server.ts` | enter and leave a preview |
+| `src/env.ts` | the environment variables (`defineEnvVars`); none is public |
+| `src/lib/exponential/client.ts` | the client, from `$app/env/private` (refused in browser code by SvelteKit) |
+| `src/lib/exponential/content.ts`, `view.ts` | the page query and its types; the view sent to the page |
+| `src/lib/exponential/types.ts` | the generated types (`npm run codegen`) |
+
+## Caching and revalidation
+
+The load function runs the page query through `exponentialQuery()` of `@exponentialcms/sveltekit`: it uses
+SvelteKit's `fetch` without the visitor's cookies and collects the purge tags of the answer for the request.
+`exponentialHandle()` writes them once as `Cache-Tag` (with `s-maxage=3600` from the load). A CDN that purges by tag
+(Cloudflare, Fastly with `header: 'Surrogate-Key'`, Bunny ...) keeps each page until `/api/revalidate` purges its
+tags: put your CDN's purge call into `invalidate()` there. The route checks the signature over the raw body and the
+timestamp first; without `EXPONENTIAL_WEBHOOK_SECRET` it answers 503.
+
+## Draft previews
+
+`/api/preview?token=<preview token>&to=/path` (`exponentialPreviewHandler`) checks the token, sets the HttpOnly,
+SameSite=Lax cookie `exp_preview` and redirects to a path of this site. With the cookie the load reads the draft,
+and the handle hook sends `Cache-Control: private, no-store` without `Cache-Tag`. `/api/preview/exit` removes it.
+
+## Production
+
+```sh
+EXPONENTIAL_URL=https://www.example.com npm run build
+ORIGIN=https://www.example.com npm start      # node --env-file-if-exists=.env.local build (PORT, HOST, ORIGIN)
+```
+
+## Security
+
+- The variables come from `$app/env/private`: SvelteKit refuses a build in which browser code imports it.
+- The page component gets a view prepared on the server (rich text as escaped HTML, checked image URLs); the client
+  and its key never reach the browser.
+- Previews: token checked, HttpOnly cookie, same-site redirects only, drafts never cached or tagged.
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| `Cannot find module '$lib/...'` in code you add | SvelteKit 3 replaced `$lib` with `#lib` (package.json imports); the starter uses relative imports |
+| No `Cache-Tag` on a page | the request had the preview cookie, or the page's load did not use `exponentialQuery()` |
+| Forms answer 403 in production | set `ORIGIN` to the address the app is reached at |

@@ -1,0 +1,70 @@
+# Astro starter (`--framework astro`)
+
+An Astro 7 site on Exponential with the Node adapter: pages rendered on demand with the purge tags of every page in
+a `Cache-Tag` header, a static page built from a content collection that `@exponentialcms/astro`'s content loader
+reads, a webhook route for your CDN's purge (and your build hook), draft previews, and the generated TypeScript
+types of the site's content classes.
+
+## Make it
+
+```sh
+EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework astro --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+cd my-site
+npm run dev
+```
+
+Open http://localhost:4321. Astro 7 needs Node.js 22.23.4 or later.
+
+## What you get
+
+| Path | What it does |
+|---|---|
+| `src/pages/[...path].astro` | every page, rendered on demand; `Cache-Tag`; 404 for an unknown alias |
+| `src/pages/archive.astro` | a static page: the content below `EXPONENTIAL_SECTION_ID` (default 2, the front page) |
+| `src/content.config.ts` | the collection `section`, read by `exponentialLoader()` at build time (cursor pages of 50) |
+| `src/components/ContentView.astro` | the content of a page (server only) |
+| `src/pages/api/revalidate.ts` | Exponential's webhook: the tags of a change, for your CDN's purge and your build hook |
+| `src/pages/api/preview.ts`, `preview/exit.ts` | enter and leave a preview |
+| `src/exponential/client.ts` | the client, from `astro:env/server` secrets (declared in `astro.config.mjs`) |
+| `src/exponential/content.ts` | the page query and its types |
+| `src/exponential/types.ts` | the generated types (`npm run codegen`) |
+
+## Caching and revalidation
+
+Pages: `cacheTagHeader([loaded])` of `@exponentialcms/astro` writes the purge tags of the answer as `Cache-Tag`, with
+`s-maxage=3600`. A CDN that purges by tag keeps each page until `/api/revalidate` purges its tags: put your CDN's
+purge call into `invalidate()`. The route (`exponentialWebhookEndpoint`) checks the signature over the raw body and
+the timestamp first; without `EXPONENTIAL_WEBHOOK_SECRET` it answers 503.
+
+The content collection: `exponentialLoader()` walks the children of the section with cursors, stores each entry with
+a digest of its fields (unchanged entries are not parsed again), and deletes nothing after a walk that did not reach
+the end. `/archive` is built once with the site; call your host's build hook from `invalidate()` when the section
+changes. `npm run build` reads the site for it (without `EXPONENTIAL_URL` the collection stays empty, with a warning).
+
+## Draft previews
+
+`/api/preview?token=<preview token>&to=/path` checks the token, sets the HttpOnly, SameSite=Lax cookie
+`exp_preview` and redirects to a path of this site. With the cookie the page reads the draft and is sent
+`Cache-Control: private, no-store` without `Cache-Tag`. `/api/preview/exit` removes it.
+
+## Production
+
+```sh
+EXPONENTIAL_URL=https://www.example.com npm run build
+npm start            # node --env-file-if-exists=.env.local ./dist/server/entry.mjs (PORT, HOST)
+```
+
+## Security
+
+- The variables are `astro:env` secrets (`context: 'server', access: 'secret'`): never inlined into a bundle, read
+  at runtime.
+- Pages and components render on the server; no script of this starter runs Exponential calls in the browser.
+- Previews: token checked, HttpOnly cookie, same-site redirects only, drafts never cached or tagged.
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| `The query has a complexity of ...` from the loader | lower `pageSize` in `src/content.config.ts` (the API limits the cost of a query) |
+| `/archive` is empty | `EXPONENTIAL_URL` was not set for `npm run build`, or the section has no children |
+| Astro refuses to start | Node.js older than 22.23.4 |
