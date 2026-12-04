@@ -1,5 +1,7 @@
 # create-exponentialcms
 
+[![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml)
+
 Start a front end on the [Exponential CMS](https://github.com/se7enxweb/exponential) in five minutes: a React or Vue
 app on Vite and TypeScript that renders a typed query in about ten lines, and one command that runs Exponential 6
 with Velocity in a container for it to read.
