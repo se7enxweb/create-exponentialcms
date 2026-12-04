@@ -1,6 +1,6 @@
 # create-exponentialcms
 
-[![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE)
+[![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
 
 Start a front end on the [Exponential CMS](https://github.com/se7enxweb/exponential) in five minutes: a React or Vue
 app on Vite and TypeScript that renders a typed query in about ten lines, and one command that runs Exponential 6
