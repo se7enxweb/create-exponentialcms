@@ -21,12 +21,12 @@ export function ContentView({ page, draft, path }: { page: Page; draft: boolean;
       {/* React elements from the parsed rich text: every text escaped, only safe link addresses */}
       {page.intro?.xml && (
         <div className="intro">
-          <RichText xml={page.intro.xml} headingOffset={1} />
+          <RichText xml={page.intro.xml} links={page.intro.links} headingOffset={1} />
         </div>
       )}
       {body?.xml && (
         <div className="body">
-          <RichText xml={body.xml} headingOffset={1} />
+          <RichText xml={body.xml} links={body.links} headingOffset={1} />
         </div>
       )}
       {page.children.nodes.length > 0 && (

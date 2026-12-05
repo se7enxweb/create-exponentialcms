@@ -134,6 +134,8 @@ try {
   check('content page: 200', article.status === 200, String(article.status));
   check('content page: its name', article.text.includes('Hello world'));
   check('content page: rich text rendered', /<strong>markup<\/strong>/.test(article.text));
+  // the link is stored as <link url_id="..">; its address comes from RichText.links, resolved by the server
+  check('content page: a rich text link takes its address from RichText.links', /<a [^>]*href="https:\/\/www\.example\.com\/"[^>]*>a link<\/a>/.test(article.text));
   check('content page: the image alias', /harbour_medium\.jpg/.test(article.text) && /srcset="[^"]*harbour_large\.jpg 1066w/i.test(article.text));
   if (framework === 'next') {
     // rendered by ExpImage and RichText of @exponentialcms/react/server in a server component

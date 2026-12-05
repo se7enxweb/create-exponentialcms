@@ -5,7 +5,7 @@
 // of its own: change the fragments below, run `npm run codegen`, and the types follow, because they are built from
 // the generated module (types.ts) and not written by hand.
 import { ExponentialGraphQLError, gql, imageAttributes, type ExponentialClient, type ImageAttributes } from '@exponentialcms/client';
-import { parseRichText, toHtml } from '@exponentialcms/richtext';
+import { parseRichText, toHtml, type RichTextLink } from '@exponentialcms/richtext';
 import type { AnyContent, article, folder, image } from './types';
 
 /** The image alias a page shows, and the aliases of its srcset (all of them are asked for in the query). */
@@ -14,7 +14,11 @@ export const SRCSET_ALIASES = ['medium', 'large'];
 
 type ImageValue = NonNullable<image['image']>;
 type Variation = ImageValue['variations'][number];
-type Xml<T extends { xml: string | null } | null> = { xml: NonNullable<T>['xml'] } | null;
+/** A rich text as the query reads it: its XML and its links with the address the server resolved (RichText.links). */
+type Xml<T extends { xml: string | null } | null> = { xml: NonNullable<T>['xml']; links?: readonly RichTextLink[] | null } | null;
+
+/** What the query asks of a rich text field: links into the site take the address the server resolved. */
+const RICH_TEXT_FIELDS = 'xml links { urlId nodeId objectId nodeRemoteId objectRemoteId href anchor }';
 
 /** An image as the query reads it: its alternative text and the variations asked for. */
 export type PageImage = Pick<ImageValue, 'alt'> & { variations: Pick<Variation, 'alias' | 'url' | 'width' | 'height'>[] };
@@ -48,8 +52,8 @@ export const PAGE_QUERY = gql<{ node: Page | null; draft?: Page | null }, { alia
   }
   fragment ExpPageFields on Content {
     id name classIdentifier urlAlias
-    ... on article { title intro { xml } body { xml } picture: image { ... on image { file: image { ${IMAGE_FIELDS} } } } }
-    ... on folder { description { xml } }
+    ... on article { title intro { ${RICH_TEXT_FIELDS} } body { ${RICH_TEXT_FIELDS} } picture: image { ... on image { file: image { ${IMAGE_FIELDS} } } } }
+    ... on folder { description { ${RICH_TEXT_FIELDS} } }
     ... on image { file: image { ${IMAGE_FIELDS} } }
     children(first: 50) { nodes { id name classIdentifier urlAlias } }
   }`;
@@ -99,9 +103,12 @@ export function pathOf(item: Pick<AnyContent, 'urlAlias'>): string | null {
   return `/${item.urlAlias.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-/** The rich text of a field as HTML: every text and attribute escaped, only safe link addresses. */
-export function richTextHtml(value: { xml: string | null } | null | undefined): string {
-  return value?.xml ? toHtml(parseRichText(value.xml), { headingOffset: 1 }) : '';
+/**
+ * The rich text of a field as HTML: every text and attribute escaped, only safe link addresses. A link into the site
+ * (url_id, node_id, object_id) takes the address the server resolved for the reader (RichText.links).
+ */
+export function richTextHtml(value: { xml: string | null; links?: readonly RichTextLink[] | null } | null | undefined): string {
+  return value?.xml ? toHtml(parseRichText(value.xml), { headingOffset: 1, links: value.links }) : '';
 }
 
 /** The attributes of the page's image (an image's own file, or an article's image): a safe src, width, height, srcset. */
