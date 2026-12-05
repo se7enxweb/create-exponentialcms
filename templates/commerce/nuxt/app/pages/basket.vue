@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The basket page (--commerce): this browser's basket, or the signed-in user's with the prices of the user's company
+// The basket page (--commerce): this browser's basket, or the signed-in user's with the user's own prices
 // (the site decides them from the session, never from the request). Private, never cached. Checkout goes to the
 // payment provider's own page: no card field here.
 import { basketStatus, type BasketView } from '#shared/exponential/commerce-view';

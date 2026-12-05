@@ -1,6 +1,6 @@
 <script lang="ts">
   // The price of a product page and its "add to basket" form (--commerce), prepared on the server by +page.server.ts:
-  // the list price (anonymous) and a CSRF token bound to the product. A customer's own price (a company's price list)
+  // the list price (anonymous) and a CSRF token bound to the product. A customer's own price (the site's discount rules)
   // is shown in the basket, which is private.
   import type { ProductPriceView } from './exponential/commerce-view';
 

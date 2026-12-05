@@ -22,8 +22,9 @@
 #                           next-realtime ...: with --realtime (the live events of two signed-in users through
 #                           /api/exp-live: unbuffered, refused without a session, one user's events never another's);
 #                           next-commerce ...: with --commerce (prices, an anonymous basket whose token stays on the
-#                           server, checkout 303 to the hosted payment page, two companies with two B2B prices, the
-#                           refusals of the basket and checkout routes).
+#                           server, checkout 303 to the hosted payment page, two customers with their own discount
+#                           prices of the API contract (B2B has no kernel PR), the refusals of the basket and checkout
+#                           routes).
 #                           Nuxt and Astro need Node 22.23 or 24.
 #   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
@@ -37,7 +38,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work="${E2E_WORK:-$root/.e2e}"
 mode=mock
 [ "${1:-}" = --live ] && mode=live
-mock_commit=7cb6245c7a42792bbf5275d2d8783d265bf053e6
+mock_commit=b2669f589f560380ca9d157d375551df61121177
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
 mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site

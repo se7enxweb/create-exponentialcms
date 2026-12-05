@@ -12,7 +12,7 @@ export interface RenderedPrice {
   grossAmount: string;
   netAmount: string;
   vatPercent: number;
-  /** Where the price came from: PRICE, MULTI_PRICE, PRICE_LIST (a customer's price list), QUOTE. */
+  /** Where the price came from: PRICE (the API contract), MULTI_PRICE, PRICE_LIST (a customer's price list), QUOTE. */
   source: string;
   priceList: string | null;
 }
@@ -76,6 +76,7 @@ const MESSAGES: Readonly<Record<string, [string, boolean]>> = {
   empty: ['The basket is empty.', true],
   limited: ['Too many baskets from your address: please try again in a minute.', true],
   payment: ['The payment step could not be started: please try again later.', true],
+  running: ['A checkout of this basket is waiting for its payment: finish it on the payment page, or try again later.', true],
   error: ['The shop did not answer: please try again later.', true],
 };
 

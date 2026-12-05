@@ -60,7 +60,7 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   write: '787a72c77c6c7a9b7e4d83ef50b55deb6be734a1',
   forms: '113c19b89322f37b370a6ac0a93cfe1fbef1f71f',
   realtime: 'cca7cc6f31afaca842af0d1dc88c94dd2b5f2a62',
-  commerce: 'a7eac594614456f46a9117120479de47ce3a9abc',
+  commerce: '072acb178df0c246e9ec4a5d27ab00cbe02c3cbd',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */

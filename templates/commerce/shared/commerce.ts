@@ -1,6 +1,7 @@
-// The shop of this app (--commerce, server only): prices, the basket and the checkout through the shop API that
-// @exponentialcms/commerce speaks (proposed kernel pieces, see its docs/design.md; on a site without them no price and
-// no basket form is shown, and the routes answer the basket page with exp_basket=error).
+// The shop of this app (--commerce, server only): prices, the basket and the checkout through the kernel's API
+// contract, the feature set `commerce` (se7enxweb/exponential#420 and #422), with @exponentialcms/commerce over the
+// typed operations of @exponentialcms/api. On a site without the set no price and no basket form is shown, and the
+// routes answer the basket page with exp_basket=error.
 //
 // The basket token. An anonymous basket is reached with a secret token the site answers once. It never leaves this
 // server: it is kept in a store here (memoryBasketStore of @exponentialcms/commerce/server) under a random id, and the
@@ -9,25 +10,27 @@
 // session's token, never a token of the browser); an anonymous basket is merged into it after the sign-in.
 //
 // Prices. Every price comes from the site: the browser sends content ids, quantities and item ids, never a price, a
-// total, a discount or a customer group. A signed-in business customer gets the price list of the company the SITE
-// knows for the session's user (B2B); nothing in a request can choose it. A product page shows the list price
-// (anonymous, cached with the page); the basket page shows the customer's own prices, private and never cached.
+// total, a discount or a customer group. A signed-in customer gets the discount the SITE's discount rules give the
+// session's user; nothing in a request can choose it. Company price lists (B2B) have no kernel PR: the basket page
+// names a company only on a site that offers one. A product page shows the list price (anonymous, cached with the
+// page); the basket page shows the customer's own prices, private and never cached.
 //
 // The routes, POST only (405): Origin = APP_URL (403), a form body (415) of at most 16 KiB (413), only the fields named
 // below (400: a price, a total or a group in a request is refused), the CSRF token (403). The "add to basket" form of a
 // product page is cached with the page, so its token is bound to the product; every other form carries the token of
 // this browser's basket cookie. Both answer 303 back to /basket?exp_basket=<state>.
 //
-// Checkout answers 303 to the payment provider's hosted page (an https address of EXPONENTIAL_PAYMENT_HOSTS). This app
-// never shows, takes or stores card data; the order becomes paid when the provider tells the site, never because a
-// browser comes back.
+// Checkout makes the site's temporary order, compares its total with the one the customer saw (price_changed when it
+// differs, nothing charged), confirms it and answers 303 to the payment provider's hosted page (an https address of
+// EXPONENTIAL_PAYMENT_HOSTS). This app never shows, takes or stores card data; the order becomes paid when the
+// provider tells the site, never because a browser comes back.
 //
 // The store, the limits and the idempotency of this process live in its memory: an app on several instances needs a
 // shared store (Redis, a database) behind the BasketTokenStore interface.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { AuthHandlers } from '@exponentialcms/auth/server';
-import { createClient, anonymous, ExponentialGraphQLError, type AuthStrategy } from '@exponentialcms/client';
-import { PriceChangedError, createCommerceClient, formatMoney, toDecimal, type Basket, type CommerceClient, type Money, type ProductPrice } from '@exponentialcms/commerce';
+import { createClient, anonymous, type AuthStrategy } from '@exponentialcms/client';
+import { KernelPieceMissingError, PriceChangedError, commerceErrorOf, createCommerceClient, formatMoney, isBasketGone, toDecimal, type Basket, type CommerceClient, type Money, type ProductPrice } from '@exponentialcms/commerce';
 import { BasketStoreFullError, memoryBasketStore, type BasketTokenStore } from '@exponentialcms/commerce/server';
 import type { BasketView, ProductPriceView, RenderedPrice } from './commerce-view';
 
@@ -140,9 +143,35 @@ function siteClient(env: CommerceEnv, auth: AuthStrategy = anonymous()) {
   return createClient({ url: env.EXPONENTIAL_URL ?? '', ...(env.EXPONENTIAL_SITEACCESS ? { siteaccess: env.EXPONENTIAL_SITEACCESS } : {}), auth });
 }
 
+// the contract addresses a product by its node: the main node of a content id, read over GraphQL as a page is
+const NODE_QUERY = 'query ExpProductNode($id: Int!) { content(id: $id) { mainLocation { id } } }';
+
+async function nodeIdOf(env: CommerceEnv, contentId: number): Promise<number | null> {
+  const data = await siteClient(env).request<{ content: { mainLocation: { id: number } | null } | null }>(NODE_QUERY, { id: contentId });
+  return data.content?.mainLocation?.id ?? null;
+}
+
+/** The shop over the API contract: anonymous (each browser's basket by its token), or as the session's user. */
 function shopOf(env: CommerceEnv, auth?: AuthStrategy): CommerceClient {
   const hosts = list(env.EXPONENTIAL_PAYMENT_HOSTS);
-  return createCommerceClient({ client: siteClient(env, auth), ...(hosts.length ? { paymentHosts: hosts } : {}) });
+  return createCommerceClient({
+    baseUrl: env.EXPONENTIAL_URL ?? '',
+    ...(env.EXPONENTIAL_SITEACCESS ? { siteaccess: env.EXPONENTIAL_SITEACCESS } : {}),
+    ...(auth ? { auth } : {}),
+    ...(hosts.length ? { paymentHosts: hosts } : {}),
+    nodeIdOf: (contentId) => nodeIdOf(env, contentId),
+  });
+}
+
+/** The company of a signed-in business customer, or null: B2B has no kernel PR, so a site without it has none. */
+async function companyOf(user: CommerceClient): Promise<{ name: string; priceList: string | null } | null> {
+  try {
+    const company = await user.company();
+    return company ? { name: company.name, priceList: company.priceList } : null;
+  } catch (error) {
+    if (error instanceof KernelPieceMissingError) return null;
+    throw error;
+  }
 }
 
 function rendered(env: CommerceEnv, price: ProductPrice): RenderedPrice {
@@ -198,15 +227,9 @@ async function mergeInto(user: CommerceClient, browserId: string | undefined): P
   }
 }
 
-function reasonOf(error: unknown): { code: unknown; reason: unknown } | undefined {
-  if (!(error instanceof ExponentialGraphQLError)) return undefined;
-  const ext = (error.errors[0]?.extensions ?? {}) as Record<string, unknown>;
-  return { code: ext['code'], reason: ext['reason'] };
-}
-
+/** The site says the basket itself is gone (expired, checked out, merged, or its token no longer valid). */
 function basketGone(error: unknown): boolean {
-  const r = reasonOf(error);
-  return r?.code === 'NOT_FOUND' && r.reason === 'BASKET_NOT_FOUND';
+  return isBasketGone(error);
 }
 
 function money(env: CommerceEnv, value: Money): string {
@@ -249,8 +272,7 @@ export async function loadBasket(env: CommerceEnv, request: Request, auth: AuthH
     if (user) {
       view.signedIn = true;
       await mergeInto(user, browserId);
-      const company = await user.company();
-      if (company) view.company = { name: company.name, priceList: company.priceList };
+      view.company = await companyOf(user);
       basket = await user.basket();
     } else {
       const token = await store.get(browserId);
@@ -365,9 +387,12 @@ function stateOf(error: unknown): string {
   if (error instanceof BasketStoreFullError) return 'limited';
   if (error instanceof PriceChangedError) return 'price_changed';
   if (error instanceof RangeError || error instanceof TypeError) return 'invalid';
-  const r = reasonOf(error);
-  if (r?.code === 'BAD_USER_INPUT') return r.reason === 'EMPTY_BASKET' ? 'empty' : 'invalid';
-  if (r?.code === 'RATE_LIMITED') return 'limited';
+  // the site's refusal (a problem of the API contract), by its code
+  const e = commerceErrorOf(error);
+  if (e?.code === 'basket_empty' || isBasketGone(e)) return 'empty';
+  if (e?.code === 'invalid') return 'invalid';
+  if (e?.code === 'rate_limited') return 'limited';
+  if (e?.code === 'checkout_running') return 'running';
   return 'error';
 }
 

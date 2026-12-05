@@ -59,10 +59,10 @@ jobs:
           - apps: next-realtime nuxt-realtime sveltekit-realtime astro-realtime
             node: 24
           # --commerce against the live site: no price on a page, /basket private, the refusals of /api/exp-basket and
-          # /api/exp-checkout (GET, no token). PENDING the kernel shop and B2B: products and prices
-          # (se7enxweb/exponential#420), baskets with tokens and checkout to the gateway's hosted page (#422), in the
-          # shape of the API contract, which @exponentialcms/commerce does not speak yet; companies and price lists
-          # (B2B) have no kernel PR. Until then prices, the basket, checkout and B2B run against the mock only.
+          # /api/exp-checkout (GET, no token). PENDING the kernel shop on main: products and prices
+          # (se7enxweb/exponential#420), baskets with tokens and checkout to the gateway's hosted page (#422), the API
+          # contract @exponentialcms/commerce speaks; companies and price lists (B2B) have no kernel PR. Until then
+          # prices, the basket and checkout run against the mock only.
           - apps: next-commerce nuxt-commerce sveltekit-commerce astro-commerce
             node: 24
     env:

@@ -339,9 +339,10 @@ function packageJson(o: StarterOptions): string {
   if (o.realtime) dependencies.push(sdk('realtime'));
   if (o.commerce) dependencies.push(sdk('commerce'));
   if (o.layouts) dependencies.push(sdk('layouts'), sdk('write'), sdk('query'));
-  if (o.forms) {
-    // the forms route calls the API contract (formsDefinition, formsSubmit) at run time
-    dependencies.push(sdk('forms'), sdk('api'));
+  if (o.forms) dependencies.push(sdk('forms'));
+  if (o.forms || o.commerce) {
+    // the forms and shop routes call the API contract at run time (formsSubmit; commerceBasketAdd, commerceCheckoutStart ...)
+    dependencies.push(sdk('api'));
     devDependencies.splice(devDependencies.findIndex(([name]) => name === '@exponentialcms/api'), 1);
   }
   scripts.push(['codegen', starterCodegenCommand(o)], ['codegen:api', CODEGEN_API_SCRIPT]);
@@ -725,38 +726,39 @@ function commerceReadme(o: StarterOptions): string {
   return `## Shop
 
 A page of a product class (\`product\`, or the classes in \`EXPONENTIAL_PRODUCT_CLASSES\`) shows its list price and an
-"Add to basket" form; \`/basket\` shows the basket and the checkout. Everything goes through the shop API of
-@exponentialcms/commerce, proposed kernel pieces that are not in Exponential 6.0.15 (its docs/design.md, section 4):
-on a site without them no price and no basket form is shown.
+"Add to basket" form; \`/basket\` shows the basket and the checkout. Everything goes through the kernel's API
+contract, the feature set \`commerce\` (se7enxweb/exponential#420 and #422, switched on with \`rest.ini
+[ApiOperationSettings] EnabledSetList[]=commerce\`), with @exponentialcms/commerce and @exponentialcms/api: on a site
+without it no price and no basket form is shown.
 
 - **The basket token stays on this server.** An anonymous basket is reached with a secret token the site answers
   once. The app keeps it in a store on the server under a random id; the browser holds only that id, in the cookie
   \`__Host-exp_basket\` (HttpOnly, Secure, SameSite=Lax, no Domain). No page and no script ever sees the token. The
   store is in memory: an app on several instances needs a shared one (Redis, a database).
 - **Prices come from the site.** The forms send content ids, quantities and item ids, never a price, a total, a
-  discount or a customer group: the routes refuse every field they do not name (400). A signed-in business customer
-  gets the price list of the company the site knows for the session's user (B2B); nothing in a request can choose
-  it. The product page shows the list price (the same for everyone, cached with the page); the basket page shows the
+  discount or a customer group: the routes refuse every field they do not name (400). A signed-in customer gets the
+  discount the site's discount rules give the session's user; nothing in a request can choose it. Company price lists
+  (B2B) have no kernel PR. The product page shows the list price (the same for everyone, cached with the page); the basket page shows the
   customer's own prices and is private, never cached.
 - **The routes** \`/api/exp-basket\` and \`/api/exp-checkout\` take POST only (405), from \`APP_URL\` only (403), a form
   body (415) of at most 16 KiB (413) and a CSRF token (403): the "Add to basket" form of a cached product page carries
   one bound to the product, every other form one bound to this browser's basket cookie (\`COMMERCE_SECRET\`, or
   \`AUTH_SECRET\`). Both answer 303 to \`/basket?exp_basket=<state>\`.
-- **Checkout** places the order (the site re-prices it and refuses a total that changed since the customer saw it)
-  and answers 303 to the payment provider's hosted page; only an https address of \`EXPONENTIAL_PAYMENT_HOSTS\` is
+- **Checkout** makes the site's temporary order, cancels it when its total is not the one the customer saw
+  (\`price_changed\`), else confirms it, and answers 303 to the payment provider's hosted page; only an https address of \`EXPONENTIAL_PAYMENT_HOSTS\` is
   followed. **This app never shows, takes or stores card data.** An order becomes paid when the provider tells the
   site (its gateway callback or webhook), never because a browser comes back. An order that needs no payment here
-  (approval by the customer's company, an invoice) comes back as \`exp_basket=placed\`.
+  (no payment workflow, an invoice) comes back as \`exp_basket=placed\`. Anonymous buyers need \`shop.ini
+  [ShopSettings] AllowGuestCheckout=true\` on the site.
 - After the sign-in, an anonymous basket of this browser is merged into the user's own basket on the site.
 
 Set \`COMMERCE_SECRET\` and \`EXPONENTIAL_PAYMENT_HOSTS\` in \`${spec.envFile}\`; the sign-in (\`APP_URL\`,
-\`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\`, \`AUTH_SECRET\`) gives business customers their prices.
+\`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\`, \`AUTH_SECRET\`) gives signed-in customers their prices.
 
 What waits for the kernel: the shop on the API comes with the kernel PRs se7enxweb/exponential#420 (products and
-prices, feature set \`commerce\`) and #422 (baskets with signed tokens, checkout to the gateway's https page), in the
-shape of the API contract rather than the GraphQL proposal @exponentialcms/commerce speaks today; companies and price
-lists (B2B) have no kernel PR yet. Until they are on Exponential's main branch the e2e of this starter runs against
-@exponentialcms/mock (option \`shop\`) only.
+prices, feature set \`commerce\`) and #422 (baskets with signed tokens, checkout to the gateway's https page). Until
+they are on Exponential's main branch the e2e of this starter runs against @exponentialcms/mock (option
+\`commerce\`, the same operations and problems) only. Companies and price lists (B2B) have no kernel PR.
 
 `;
 }

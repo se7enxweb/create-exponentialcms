@@ -1,12 +1,13 @@
 // The checks of --commerce against the mock site (scripts/e2e/server-check.mjs runs them with --commerce; the mock's
-// option shop, the proposal of @exponentialcms/commerce): the list price and the "add to basket" form of a product
-// page, none on other pages; the refusals of /api/exp-basket and /api/exp-checkout (GET 405, another Origin 403, no
-// or a wrong CSRF token 403, too large 413, a price or a customer group in the request 400) with nothing sent to the
-// site; an anonymous basket: the cookie (HttpOnly, Secure, SameSite), the basket page private, the basket token never
-// in a page, a cookie or the JavaScript; a quantity changed; checkout answers 303 to the hosted payment page and the
-// site has the order, no card field anywhere; two signed-in customers of two companies get the two prices of their
-// price lists, and neither can choose a group or a price through the request. A live run checks the refusals and that
-// a site without the shop API shows no price (the shop needs kernel PRs #420 and #422, B2B one that is not written).
+// option commerce: the feature set commerce of the kernel's API contract, kernel PRs #420 and #422): the list price
+// and the "add to basket" form of a product page, none on other pages; the refusals of /api/exp-basket and
+// /api/exp-checkout (GET 405, another Origin 403, no or a wrong CSRF token 403, too large 413, a price or a customer
+// group in the request 400) with nothing sent to the site; an anonymous basket: the cookie (HttpOnly, Secure,
+// SameSite), the basket page private, the basket token (X-Exponential-Basket) never in a page, a cookie or the
+// JavaScript; a quantity changed; checkout answers 303 to the hosted payment page and the site has the order, no card
+// field anywhere; two signed-in customers get the two prices of their discount rules, and neither can choose a group
+// or a price through the request. Company price lists (B2B) have no kernel PR: the basket names no company. A live
+// run checks the refusals and that a site without the shop API shows no price (PENDING #420 and #422 on main).
 import { URLSearchParams } from 'node:url';
 import { Jar, isPrivate } from './layouts-check.mjs';
 import { MEMBER, signIn } from './realtime-check.mjs';
@@ -27,17 +28,16 @@ export function withCommerce(site) {
   return site.article({ id: PRODUCT.id, title: PRODUCT.title, urlAlias: PRODUCT.alias, intro: 'A mug from the harbour.' });
 }
 
-/** The mock's option shop: a list price, two companies with two price lists, a hosted payment page. */
-export function shopOptions() {
+/**
+ * The mock's option commerce (the API contract): a list price, the discount rules of two customers (the editor 20 %,
+ * the member 10 %: the kernel's only customer-specific prices on the contract), a hosted payment page.
+ */
+export function commerceOptions() {
   return {
     products: { [PRODUCT.id]: { price: '100.00', vatIncluded: false } },
     vatRules: [{ country: '*', vatPercent: 19 }],
-    companies: [
-      { id: 1, name: 'Harbour Traders', members: [{ userId: 14, role: 'BUYER' }], priceList: 'gold' },
-      { id: 2, name: 'Market Hall', members: [{ userId: MEMBER.userId, role: 'BUYER' }], priceList: 'silver' },
-    ],
-    priceLists: { gold: { [PRODUCT.id]: { EUR: '80.00' } }, silver: { [PRODUCT.id]: { EUR: '90.00' } } },
-    payment: { gateway: 'hosted', redirectUrl: PAYMENT },
+    discounts: { 14: 20, [MEMBER.userId]: 10 },
+    payment: { redirectUrl: PAYMENT },
   };
 }
 
@@ -72,7 +72,7 @@ export async function checkCommerce({ base, check, get, live, mock }) {
   }
   const before = mock.requests.at(-1);
   const since = () => mock.requests.slice(mock.requests.indexOf(before) + 1);
-  const basketOps = () => since().filter((r) => /basket|checkout|productPrice/i.test(`${r.query ?? ''} ${r.body ?? ''}`));
+  const basketOps = () => since().filter((r) => /\/commerce\//.test(r.path ?? '') || /basket|checkout|productPrice/i.test(`${r.query ?? ''} ${r.body ?? ''}`));
 
   // the product page: the list price (anonymous) and its form
   const product = await get(`/${PRODUCT.alias}`);
@@ -120,8 +120,8 @@ export async function checkCommerce({ base, check, get, live, mock }) {
   check('commerce: the basket forms need the browser token (403 with the product token)', (await post('/api/exp-basket', { exp_token: addToken, exp_action: 'remove', item_id: itemId }, { cookie: jar.header() })).status === 403);
   check('commerce: a price with a valid token is still refused (400), the total unchanged', (await post('/api/exp-basket', { exp_token: token, exp_action: 'update', item_id: itemId, quantity: '2', unitGross: '0.01' }, { cookie: jar.header() })).status === 400 && attrOf((await get('/basket', { Cookie: jar.header() })).text, 'data-exp-total') === '238.00');
 
-  // the basket token: on this server only
-  const tokens = [...new Set(since().map((r) => r.variables?.token).filter((t) => typeof t === 'string' && t.length >= 16))];
+  // the basket token: on this server only (the contract's header X-Exponential-Basket)
+  const tokens = [...new Set(since().map((r) => r.headers?.['x-exponential-basket']).filter((t) => typeof t === 'string' && t.length >= 16))];
   check('commerce: the site was asked with a basket token', tokens.length > 0, String(tokens.length));
   const scripts = [...new Set([...`${product.text}${two.text}`.matchAll(/(?:src|href)="(\/[^"]+\.(?:m?js))"/g)].map((m) => m[1]))];
   let bundle = '';
@@ -147,20 +147,21 @@ export async function checkCommerce({ base, check, get, live, mock }) {
   check('commerce: checkout without the token 403', (await post('/api/exp-checkout', { ...form, exp_token: '' }, { cookie: jar.header() })).status === 403);
   check('commerce: checkout with a card field 400', (await post('/api/exp-checkout', { ...form, cardNumber: '4242424242424242' }, { cookie: jar.header() })).status === 400);
   check('commerce: checkout with a total of its own is re-priced by the site (price changed)', /exp_basket=price_changed/.test((await post('/api/exp-checkout', { ...form, expected_total: '1.00', idempotency_key: `${form.idempotency_key}x` }, { cookie: jar.header() })).location));
-  const orders = mock.shopOrders().length;
+  const orders = mock.commerceOrders().length;
   const paid = await post('/api/exp-checkout', form, { cookie: jar.header() });
   check('commerce: checkout 303 to the hosted payment page', paid.status === 303 && paid.location.startsWith(PAYMENT), `${paid.status} ${paid.location}`);
-  const order = mock.shopOrders().at(-1);
-  check('commerce: the site has the order at its own total', mock.shopOrders().length === orders + 1 && order?.totalGross === 23800, JSON.stringify(order?.totalGross));
+  const order = mock.commerceOrders().at(-1);
+  check('commerce: the site has the order at its own total, waiting for the payment', mock.commerceOrders().length === orders + 1 && order?.totalIncVat === 238 && order?.temporary === true, JSON.stringify(order?.totalIncVat));
   const after = await get('/basket', { Cookie: jar.header() });
   check('commerce: the basket is empty after checkout', !/data-exp-line=/.test(after.text));
 
-  // B2B: two customers of two companies, two prices, from the session only
+  // two customers, two prices from the site's discount rules, from the session only (company price lists, B2B, have
+  // no kernel PR: no company is shown)
   const editor = await signIn(base, 'editor', 'e2e-editor-password');
   const member = await signIn(base, MEMBER.login, MEMBER.password);
   check('commerce: two customers signed in', editor.ok && member.ok);
   const prices = {};
-  for (const [name, who, list, net] of [['editor', editor, 'gold', '80.00'], ['member', member, 'silver', '90.00']]) {
+  for (const [name, who, net] of [['editor', editor, '80.00'], ['member', member, '90.00']]) {
     const productPage = await get(`/${PRODUCT.alias}`, { Cookie: who.jar.header() });
     check(`commerce: ${name}: the product page shows the list price (cached for everyone)`, attrOf(productPage.text, 'data-exp-price-gross') === '119.00');
     const response = await add({}, { cookie: who.jar.header() });
@@ -169,12 +170,12 @@ export async function checkCommerce({ base, check, get, live, mock }) {
     // a group or a price list in the query of the page changes nothing
     const basket = await get(`/basket?customer_group=gold&priceList=gold&group=gold`, { Cookie: who.jar.header() });
     prices[name] = attrOf(basket.text, 'data-exp-unit-net');
-    check(`commerce: ${name}: the price list of the company (${list})`, attrOf(basket.text, 'data-exp-company') === list, attrOf(basket.text, 'data-exp-company') ?? 'none');
-    check(`commerce: ${name}: the unit price ${net} net from the price list`, prices[name] === net && attrOf(basket.text, 'data-exp-price-source') === 'PRICE_LIST', `${prices[name]} ${attrOf(basket.text, 'data-exp-price-source')}`);
+    check(`commerce: ${name}: no company (B2B has no kernel PR)`, attrOf(basket.text, 'data-exp-company') === undefined, attrOf(basket.text, 'data-exp-company') ?? 'none');
+    check(`commerce: ${name}: the unit price ${net} net after the discount rule`, prices[name] === net && attrOf(basket.text, 'data-exp-price-source') === 'PRICE', `${prices[name]} ${attrOf(basket.text, 'data-exp-price-source')}`);
     const tampered = await add({ customer_group: 'gold', priceList: 'gold' }, { cookie: who.jar.header() });
     check(`commerce: ${name}: a group in the request 400`, tampered.status === 400, String(tampered.status));
   }
-  check('commerce: two customer groups, two B2B prices', prices.editor !== prices.member, `${prices.editor} ${prices.member}`);
+  check('commerce: two customers, two prices', prices.editor !== prices.member, `${prices.editor} ${prices.member}`);
   const again = await get('/basket', { Cookie: member.jar.header(), 'X-Customer-Group': 'gold' });
   check('commerce: the member keeps the member\'s price whatever the request says', attrOf(again.text, 'data-exp-unit-net') === '90.00');
 }

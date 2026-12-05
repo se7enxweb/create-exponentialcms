@@ -1,5 +1,5 @@
 // GET /api/exp-basket-view (--commerce): the basket page's data, private, no-store: this browser's basket or the
-// signed-in user's with the prices of the user's company. Holds the CSRF token of the basket forms, never the basket
+// signed-in user's with the user's own prices. Holds the CSRF token of the basket forms, never the basket
 // token. The server middleware has set the basket cookie and refreshed the session before the page asked.
 import { commerceEnv } from '../exponential/commerce-env';
 import { loadBasket } from '../exponential/commerce';

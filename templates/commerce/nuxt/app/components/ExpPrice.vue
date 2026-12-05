@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The price of a product page and its "add to basket" form (--commerce): the list price from this app's /api/exp-price
-// (only on pages of the product classes) and a CSRF token bound to the product. A customer's own price (a company's
-// price list) is shown in the basket, which is private.
+// (only on pages of the product classes) and a CSRF token bound to the product. A customer's own price (the site's discount rules) is shown in the basket, which is private.
 import type { ProductPriceView } from '#shared/exponential/commerce-view';
 
 const props = defineProps<{ classIdentifier: string; contentId: number }>();

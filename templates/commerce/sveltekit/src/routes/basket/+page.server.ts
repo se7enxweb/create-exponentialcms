@@ -1,5 +1,4 @@
-// The basket page's data (server only): this browser's basket, or the signed-in user's with the prices of the user's
-// company (the site decides them from the session, never from the request). The basket cookie (this browser's basket
+// The basket page's data (server only): this browser's basket, or the signed-in user's with the user's own prices (the site decides them from the session, never from the request). The basket cookie (this browser's basket
 // id, never the token) is set here when the browser has none; the hook (src/hooks.server.ts) has refreshed the session
 // cookies and made the answer private, no-store.
 import { BASKET_COOKIE, BASKET_COOKIE_OPTIONS, browserIdOf, loadBasket, newBrowserCookie } from '../../lib/server/commerce';

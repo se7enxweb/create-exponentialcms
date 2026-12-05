@@ -91,7 +91,7 @@ session cookie on the server and passes the site's stream through unbuffered (`X
 
 ## Shop (--commerce)
 
-With `--commerce`, `ContentView.astro` shows the list price of a product page (only pages of `EXPONENTIAL_PRODUCT_CLASSES`) and the "Add to basket" form. `src/pages/basket.astro` (`prerender = false`) is the basket, private, no-store; it sets the basket cookie (`__Host-exp_basket`, an id, never the token) itself. `src/pages/api/exp-basket.ts` and `src/pages/api/exp-checkout.ts` answer POST (405 to the rest); Astro's origin check (with `security.allowedDomains` from `APP_URL` at build time) refuses a cross-site form post first. Prices come from the site, a business customer's from the company the site knows for the session's user; the
+With `--commerce`, `ContentView.astro` shows the list price of a product page (only pages of `EXPONENTIAL_PRODUCT_CLASSES`) and the "Add to basket" form. `src/pages/basket.astro` (`prerender = false`) is the basket, private, no-store; it sets the basket cookie (`__Host-exp_basket`, an id, never the token) itself. `src/pages/api/exp-basket.ts` and `src/pages/api/exp-checkout.ts` answer POST (405 to the rest); Astro's origin check (with `security.allowedDomains` from `APP_URL` at build time) refuses a cross-site form post first. Prices come from the site (its API contract), a signed-in customer's with the discount the site gives the session's user; the
 routes refuse a price, a total or a customer group in a request (400). See
 [options/commerce.md](../options/commerce.md) ([Deutsch](../de/options/commerce.md)).
 

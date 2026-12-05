@@ -65,9 +65,9 @@ export interface ProjectOptions {
    */
   realtime?: boolean;
   /**
-   * Full-stack starters: the shop (prices, a basket, checkout to the payment provider's hosted page) through the shop
-   * API of @exponentialcms/commerce; the basket token stays on the server, prices and customer groups come from the
-   * site and the session, never from a request.
+   * Full-stack starters: the shop (prices, a basket, checkout to the payment provider's hosted page) through the
+   * kernel's API contract (feature set commerce) with @exponentialcms/commerce; the basket token stays on the server,
+   * prices and the customer's discount come from the site and the session, never from a request.
    */
   commerce?: boolean;
   packageManager: PackageManager;
@@ -347,7 +347,7 @@ Options:
                                site's event stream through /api/exp-live, the user's token added on the server
   --commerce                   next, nuxt, sveltekit, astro: prices on product pages, a basket (/basket; its
                                token stays on the server) and checkout to the payment provider's hosted page;
-                               business prices from the signed-in user's company, never from a request
+                               a customer's own prices from the site and the session, never from a request
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

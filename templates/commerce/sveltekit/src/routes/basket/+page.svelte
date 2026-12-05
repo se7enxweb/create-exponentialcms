@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The basket page (--commerce): this browser's basket, or the signed-in user's with the prices of the user's
-  // company. Checkout goes to the payment provider's own page: no card field here.
+  // The basket page (--commerce): this browser's basket, or the signed-in user's with the user's own prices.
+  // Checkout goes to the payment provider's own page: no card field here.
   import { page } from '$app/state';
   import { basketStatus } from '../../lib/exponential/commerce-view';
   import type { PageProps } from './$types';

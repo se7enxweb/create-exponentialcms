@@ -2,6 +2,17 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: `--commerce` speaks the kernel's API contract, the feature set `commerce` of se7enxweb/exponential#420
+  (products, prices, the customer's orders) and #422 (baskets with signed tokens, checkout to the gateway's https
+  page), through `@exponentialcms/commerce` (pinned at 072acb1, its contract client) and `@exponentialcms/api` (a
+  dependency of the app now). A product's main node is read over GraphQL (the contract addresses products by node);
+  the site's refusals arrive as `CommerceError` codes (`isBasketGone` replaces a gone token once, `running` for a
+  basket whose checkout waits for its payment). Checkout makes the temporary order, cancels it when its total is not
+  the one the customer saw (`price_changed`), else confirms it and answers 303 to the hosted payment page. A signed-in
+  customer's own prices are the site's discount rules; company price lists (B2B) have no kernel PR, so the basket page
+  names no company on the contract. e2e `commerce-check.mjs` runs against the mock's option `commerce` (mock pinned
+  at b2669f5): the token travels in `X-Exponential-Basket` and never reaches a page, two customers get the prices of
+  their discount rules. Docs EN and DE; the live entry stays PENDING #420 and #422 on the kernel's main branch.
 - Added: `--commerce` for the full-stack starters: a product page (`EXPONENTIAL_PRODUCT_CLASSES`) shows its list price
   and an "Add to basket" form, `/basket` the basket (private) and the checkout. The anonymous basket's token stays in a
   store on the server; the browser holds only an id in `__Host-exp_basket` (HttpOnly, Secure, SameSite=Lax). The

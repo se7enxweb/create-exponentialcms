@@ -25,7 +25,7 @@ import { checkLayouts, oauthEnv, oauthOptions } from './layouts-check.mjs';
 import { authEnv, checkAuth, oidcEnv, oidcOptions } from './auth-check.mjs';
 import { checkForms, formsEnv, formsOptions, withForms } from './forms-check.mjs';
 import { checkRealtime } from './realtime-check.mjs';
-import { checkCommerce, commerceEnv, shopOptions, withCommerce } from './commerce-check.mjs';
+import { checkCommerce, commerceEnv, commerceOptions, withCommerce } from './commerce-check.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -59,7 +59,7 @@ const mock = live
       site: ((site) => (values.commerce ? withCommerce(site) : site))(values.forms ? withForms(exampleSite()) : exampleSite()),
       keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }],
       ...(values.forms ? { forms: formsOptions() } : {}),
-      ...(values.commerce ? { shop: shopOptions() } : {}),
+      ...(values.commerce ? { commerce: commerceOptions() } : {}),
       ...(values.layouts || values.auth || values.realtime || values.commerce ? { oauth: oauthOptions(base) } : {}),
       ...(values.auth ? { oidc: oidcOptions(base) } : {}),
     });

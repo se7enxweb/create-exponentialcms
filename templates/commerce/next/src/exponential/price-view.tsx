@@ -1,6 +1,5 @@
 // The price of a product page and its "add to basket" form (--commerce), a server component cached with the page:
-// the list price (anonymous) and a CSRF token bound to the product, never to a visitor. A customer's own price (a
-// company's price list) is shown in the basket, which is private.
+// the list price (anonymous) and a CSRF token bound to the product, never to a visitor. A customer's own price (the site's discount rules) is shown in the basket, which is private.
 import { priceForPage } from './commerce';
 import { commerceEnv } from './commerce-env';
 import type { Page } from './content';
