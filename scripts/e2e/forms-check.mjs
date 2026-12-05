@@ -145,7 +145,7 @@ export async function checkForms({ base, check, get, live, mock, graphql }) {
   check('forms: a filled honeypot answered "sent"', sent(bot), bot.location);
   check('forms: a filled honeypot stores nothing', stored() === before + 1);
   const submitsBefore = mock.requests.filter((r) => /\/forms\/forms\/\d+\/submissions$/.test(r.path) && r.method === 'POST').length;
-  const recipient = await post({ ...valid, message: 'With a recipient of my own.', recipient: 'attacker@evil.example' });
+  const recipient = await post({ ...valid, message: 'With an address of my own.', recipient: 'attacker@evil.example' });
   counted++;
   const submits = mock.requests.filter((r) => /\/forms\/forms\/\d+\/submissions$/.test(r.path) && r.method === 'POST');
   const last = submits.at(-1);
@@ -154,9 +154,9 @@ export async function checkForms({ base, check, get, live, mock, graphql }) {
   check('forms: no submission ever carried a recipient', submits.every((r) => !/recipient/.test(r.body ?? '')));
 
   // the status on the page the route sends back to (Next.js reads it in the browser: its page is cached for everyone)
-  const status = await get(`/contact?exp_form=invalid&exp_fields=${encodeURIComponent('email:INVALID_EMAIL,message:<script>')}`);
+  const status = await get(`/contact?exp_form=invalid&exp_fields=${encodeURIComponent('email:INVALID_EMAIL,message:<i id=exp-xss>')}`);
   check('forms: the page after a post 200', status.status === 200, String(status.status));
-  check('forms: no markup from the address', !status.text.includes('<script>'));
+  check('forms: no markup from the address', !/<i id="?exp-xss/.test(status.text));
   if (!status.text.includes('data-exp-form-status')) check('forms: the status is read in the browser', /data-exp-form=/.test(status.text));
   else check('forms: the status of the field shown', /data-exp-form-status="invalid"/.test(status.text) && /data-exp-field-error="email:INVALID_EMAIL"/.test(status.text));
 
