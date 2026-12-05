@@ -2,11 +2,11 @@
 
 ## 1.0.0 (not released yet)
 
-- Updated: `--sdk-source github` pins `@exponentialcms/api` at 96dacee (a dependency of the app with `--commerce` and
-  `--forms`): its reference document names the problems of the commerce operations (each lists its 401, 404, 409,
+- Updated: `--sdk-source github` pins `@exponentialcms/api` at 28ab35b (a dependency of the app with `--commerce` and
+  `--forms`): its reference document (since 96dacee) names the problems of the commerce operations (each lists its 401, 404, 409,
   422, 500 and 503 answers, and `Problem.code` has `basket_empty`, `basket_gone`, `basket_token_invalid`,
   `basket_token_required`, `checkout_running`, `no_checkout`, `sign_in_required`). `@exponentialcms/commerce` is
-  pinned at 1793a4d, whose tests hold the mock to that document exactly.
+  pinned at 7ad5555, whose tests hold the mock to that document exactly.
 - Updated: `--commerce` speaks the kernel's API contract, the feature set `commerce` of se7enxweb/exponential#420
   (products, prices, the customer's orders) and #422 (baskets with signed tokens, checkout to the gateway's https
   page), through `@exponentialcms/commerce` (pinned at 072acb1, its contract client) and `@exponentialcms/api` (a

@@ -54,13 +54,13 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   nuxt: 'c15474833668de70ea5eb0d68283cc22886e6dc8',
   sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
   astro: '60e186190ed60a660866cf0448b0d93a335294a1',
-  api: '96dacee0b99b9a239d59237a6e8cbf37246c61e9',
+  api: '28ab35b92977098e7f0eec575036298550fbc996',
   layouts: '58718e607dd3f32847662eabf599f9e2dba6717c',
   auth: '3e34d1df0551f4b2e4dce892f606f18e80f718d8',
   write: '787a72c77c6c7a9b7e4d83ef50b55deb6be734a1',
   forms: '113c19b89322f37b370a6ac0a93cfe1fbef1f71f',
   realtime: 'cca7cc6f31afaca842af0d1dc88c94dd2b5f2a62',
-  commerce: '1793a4d9ec0a30ea27ce42b6bb0ff2a4daf295e6',
+  commerce: '7ad55556f5a8e20fb730ada0a42ec9b55fd3684c',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */
