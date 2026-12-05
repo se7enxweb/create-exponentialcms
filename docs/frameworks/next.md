@@ -101,7 +101,7 @@ that sets it. Set `APP_URL` and `FORMS_SECRET`; see [options/forms.md](../option
 
 ## Live events (--realtime)
 
-With `--realtime`, `/live` shows the live events of the signed-in user. `src/app/api/exp-live/route.ts` (a route handler, `force-dynamic`) answers the stream; `src/app/live/page.tsx` is static and renders the client component `src/exponential/live-view.tsx`, which opens it with `live-feed.ts`. `src/proxy.ts` leaves `/live` out of the preview. The route adds the user's token from the
+With `--realtime`, `/live` shows the live events of the signed-in user. `src/app/api/exp-live/route.ts` (a route handler that reads its request, so never cached) answers the stream; `src/app/live/page.tsx` is static and renders the client component `src/exponential/live-view.tsx`, which opens it with `live-feed.ts`. `src/proxy.ts` leaves `/live` out of the preview. The route adds the user's token from the
 session cookie on the server and passes the site's stream through unbuffered (`X-Accel-Buffering: no`,
 `Cache-Control: no-store`); the browser never holds a token. It uses the sign-in of the app (`APP_URL`,
 `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
