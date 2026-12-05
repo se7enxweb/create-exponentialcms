@@ -55,6 +55,15 @@ or one derived from `EXPONENTIAL_WEBHOOK_SECRET`; with neither the preview route
 its cache only for a token with a valid signature: a made-up cookie gets the cached page and costs no request to the
 site.
 
+## Exponential Layouts and live edit (--layouts)
+
+With `--layouts` the starter draws a page's layout (zones and blocks) below its content: `app/components/ExpLayout.vue` and `ExpBlock.vue` (the kinds of blocks in `app/exponential/blocks.ts`); `/api/page` returns the layout with the page. A signed-in editor
+opens `/exp-edit/<path>`: the `<exp-live-edit>` overlay saves edits as drafts without a reload, and only its
+Publish button publishes. The sign-in goes through the site's web form (two-step sign-in stays there); the tokens stay
+in an encrypted cookie on the server, and the edit page writes through the app's `/api/exp-edit` proxy. `server/middleware/exp-edit.ts` sends visitors of `/exp-edit` who are not signed in to `/auth/login`; `/api/exp-edit-layout` answers signed-in editors only.
+Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
+[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
+
 ## Production
 
 ```sh

@@ -6,10 +6,11 @@ test('every prompt has a flag', () => {
   const args = parseCreateArgs([
     '--framework', 'vue', '--url', 'https://www.example.com/', '--siteaccess', 'site', '--key-env', 'MY_KEY', '--codegen',
     '--webhooks', '--ai-tools', '--yes', '--dir', 'apps/site', '--package-manager', 'pnpm', '--sdk-source', 'github', '--install',
+    '--layouts',
   ]);
   assert.deepEqual(args.partial, {
     dir: 'apps/site', framework: 'vue', url: 'https://www.example.com', siteaccess: 'site', packageManager: 'pnpm',
-    sdkSource: 'github', codegen: true, webhooks: true, aiTools: true, install: true,
+    sdkSource: 'github', codegen: true, webhooks: true, aiTools: true, install: true, layouts: true,
   });
   assert.equal(args.keyEnv, 'MY_KEY');
   assert.equal(args.yes, true);

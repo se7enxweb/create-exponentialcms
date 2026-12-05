@@ -1,0 +1,63 @@
+---
+// The live edit of a page's layout, for a signed-in editor: /exp-edit/news shows the layout of /news with the
+// <exp-live-edit> overlay. src/middleware.ts sends a visitor who is not signed in to /auth/login first and makes the
+// answer private, no-store.
+//
+// It shows the PUBLISHED layout and writes the edits of its items' text fields as drafts of those contents; Publish
+// publishes them. Drafts of the layout itself (block parameters, a layout draft) wait for the kernel's layout
+// editing API.
+import ExpLayout from '../../components/ExpLayout.astro';
+import Layout from '../../layouts/Layout.astro';
+import { exponential } from '../../exponential/client';
+import { aliasOf } from '../../exponential/content';
+import { loadLayout } from '../../exponential/layout';
+
+export const prerender = false;
+
+const alias = aliasOf(Astro.params.path);
+if (alias === null) return new Response('Not found\n', { status: 404 });
+const { layout } = await loadLayout(exponential(), alias);
+const path = `/${alias.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`;
+---
+<Layout title={`Live edit of ${path}`}>
+  <main>
+    {layout ? (
+      <>
+        <p class="preview">Live edit of <a href={path}>{path}</a>: click a text to edit it. Edits are saved as drafts; Publish makes them public.</p>
+        <ExpLayout layout={layout} edit={true} />
+        <div id="exp-edit-layout" data-layout={JSON.stringify(layout)} hidden></div>
+      </>
+    ) : <p>This page has no layout to edit.</p>}
+    <form method="post" action="/auth/logout"><button type="submit">Sign out</button></form>
+  </main>
+</Layout>
+
+<script>
+  // The overlay and the draft session in the browser. Astro renders no component in the browser, so the live store's
+  // changes are copied into the other elements that show the same field (the edited element shows its text already).
+  import type { Layout } from '@exponentialcms/layouts';
+  import { fieldText } from '@exponentialcms/layouts';
+  import type { LayoutEntry } from '../../exponential/layout';
+  import { startLiveEdit } from '../../exponential/live-edit';
+
+  const data = document.getElementById('exp-edit-layout')?.dataset['layout'];
+  if (data) {
+    const running = startLiveEdit(JSON.parse(data) as Layout<LayoutEntry>);
+    running.live.subscribe((layout) => {
+      const items = new Map<string, LayoutEntry>();
+      const walk = (blocks: Layout<LayoutEntry>['zones'][number]['blocks']): void => {
+        for (const block of blocks) {
+          for (const item of block.items) items.set(String(item.id), item);
+          walk(block.children);
+        }
+      };
+      for (const zone of layout.zones) walk(zone.blocks);
+      for (const el of document.querySelectorAll<HTMLElement>('[data-exp-content][data-exp-field]')) {
+        const item = items.get(el.dataset['expContent'] ?? '');
+        if (!item || el === document.activeElement) continue;
+        const text = fieldText(item, el.dataset['expField'] ?? '');
+        if (el.textContent !== text) el.textContent = text;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,40 @@
+---
+// One block, drawn by its kind (src/exponential/blocks.ts). A block of a linked (shared) zone is never edited here.
+import { fieldAttributes, fieldText, type RenderBlockNode } from '@exponentialcms/layouts';
+import type { BlockKind } from '../exponential/blocks';
+import { itemPath, type LayoutEntry } from '../exponential/layout';
+
+interface Props {
+  node: RenderBlockNode<BlockKind, LayoutEntry>;
+  edit: boolean;
+}
+const { node, edit } = Astro.props;
+const editable = edit && node.editable;
+const parameters = node.block.parameters;
+const hasTitle = (item: LayoutEntry): boolean => item.title !== undefined && item.title !== null;
+const label = (item: LayoutEntry): string => (hasTitle(item) ? fieldText(item, 'title') : (item.name ?? ''));
+const attributes = (item: LayoutEntry): Record<string, string> => (hasTitle(item) ? fieldAttributes(item, 'title', { edit: editable }) : {});
+---
+<div class={`exp-block exp-block-${node.block.definition}`} {...node.attributes}>
+  {node.component === 'title' && <h2>{parameters['title'] ?? node.block.name ?? ''}</h2>}
+  {node.component === 'text' && <p>{parameters['content'] ?? ''}</p>}
+  {node.component === 'list' && (
+    <section>
+      {parameters['title'] && <h2>{parameters['title']}</h2>}
+      <ul>
+        {node.block.items.map((item) => {
+          const href = itemPath(item);
+          // in edit mode a link would navigate away from the field being edited
+          return <li>{href && !editable ? <a href={href}><span {...attributes(item)}>{label(item)}</span></a> : <span {...attributes(item)}>{label(item)}</span>}</li>;
+        })}
+      </ul>
+    </section>
+  )}
+  {node.component === 'columns' && (
+    <div class="exp-columns">
+      <div>{(node.placeholders['left'] ?? []).map((child) => <Astro.self node={child} edit={edit} />)}</div>
+      <div>{(node.placeholders['right'] ?? []).map((child) => <Astro.self node={child} edit={edit} />)}</div>
+    </div>
+  )}
+  {node.component === 'unknown' && edit && <p class="exp-block-unknown">No component for the block "{node.block.definition}".</p>}
+</div>

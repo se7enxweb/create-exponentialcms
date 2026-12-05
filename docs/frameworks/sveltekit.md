@@ -43,6 +43,15 @@ timestamp first; without `EXPONENTIAL_WEBHOOK_SECRET` it answers 503.
 SameSite=Lax cookie `exp_preview` and redirects to a path of this site. With the cookie the load reads the draft,
 and the handle hook sends `Cache-Control: private, no-store` without `Cache-Tag`. `/api/preview/exit` removes it.
 
+## Exponential Layouts and live edit (--layouts)
+
+With `--layouts` the starter draws a page's layout (zones and blocks) below its content: `src/lib/Layout.svelte` and `Block.svelte` (the kinds of blocks in `src/lib/blocks.ts`); the layout's tags join the page's `Cache-Tag` through the tag set of `exponentialHandle()`. A signed-in editor
+opens `/exp-edit/<path>`: the `<exp-live-edit>` overlay saves edits as drafts without a reload, and only its
+Publish button publishes. The sign-in goes through the site's web form (two-step sign-in stays there); the tokens stay
+in an encrypted cookie on the server, and the edit page writes through the app's `/api/exp-edit` proxy. `src/hooks.server.ts` answers `/auth/*` and sends visitors of `/exp-edit` who are not signed in to `/auth/login`.
+Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
+[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
+
 ## Production
 
 ```sh

@@ -18,7 +18,8 @@ jobs:
     # render in a DOM against @exponentialcms/mock; the full-stack starters run their production server against it
     # and are checked over HTTP (pages, 404, the signed webhook route, previews). Nuxt 4 and Astro 7 need Node 22.23+.
     # The entries with api: main take @exponentialcms/api from the head of its main branch, so the typed API client
-    # (npm run codegen:api) is generated and type-checked from every new version of the reference contract.
+    # (npm run codegen:api) is generated and type-checked from every new version of the reference contract. The
+    # *-layouts entries scaffold with --layouts.
     name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})${{ matrix.api && format(', api {0}', matrix.api) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -47,6 +48,16 @@ jobs:
           - apps: react-full next
             node: 24
             api: main
+          # --layouts: the layout rendered, and the editor's way against the mock: sign-in through the mock's login
+          # form, /exp-edit, a draft through the write proxy (not public), Publish (public), the proxy's refusals
+          - apps: next-layouts
+            node: 24
+          - apps: nuxt-layouts
+            node: 24
+          - apps: sveltekit-layouts
+            node: 24
+          - apps: astro-layouts
+            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

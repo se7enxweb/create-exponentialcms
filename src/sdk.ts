@@ -21,7 +21,10 @@ export type SdkPackage =
   | 'nuxt'
   | 'sveltekit'
   | 'astro'
-  | 'api';
+  | 'api'
+  | 'layouts'
+  | 'auth'
+  | 'write';
 
 /**
  * The pinned commits of `--sdk-source github`: each is a pushed commit of version 1.0.0 on the main branch of
@@ -49,6 +52,9 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
   astro: '9e20da879b1d81fb8ef955eab81f18475e94359c',
   api: '574721cb9c357451ec87e41810da63e72a4e746b',
+  layouts: '58718e607dd3f32847662eabf599f9e2dba6717c',
+  auth: '3e34d1df0551f4b2e4dce892f606f18e80f718d8',
+  write: '787a72c77c6c7a9b7e4d83ef50b55deb6be734a1',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */

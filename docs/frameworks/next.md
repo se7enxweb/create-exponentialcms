@@ -69,6 +69,15 @@ Several instances: the Next.js cache is per instance unless you configure a shar
 
 Next.js marks its draft-mode cookie `Secure`: preview over https, or on localhost.
 
+## Exponential Layouts and live edit (--layouts)
+
+With `--layouts` the starter draws a page's layout (zones and blocks) below its content: `src/exponential/blocks.tsx` (the block components and `LayoutView`, a server component on the published pages). A signed-in editor
+opens `/exp-edit/<path>`: the `<exp-live-edit>` overlay saves edits as drafts without a reload, and only its
+Publish button publishes. The sign-in goes through the site's web form (two-step sign-in stays there); the tokens stay
+in an encrypted cookie on the server, and the edit page writes through the app's `/api/exp-edit` proxy. `src/proxy.ts` sends visitors of `/exp-edit` who are not signed in to `/auth/login`; the page is dynamic, so Next.js sends it `private, no-store`.
+Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
+[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
+
 ## Production
 
 ```sh

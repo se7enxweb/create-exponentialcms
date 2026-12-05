@@ -1,0 +1,35 @@
+---
+// Every page of the site: the front page (/) and each content by its URL alias (/news/hello-world), rendered on
+// demand. A published page names the purge tags of the answer (Cache-Tag) so a CDN can keep it until a webhook
+// purges them; with the preview cookie the draft is shown, private and never cached. The page's layout (Exponential
+// Layouts) is drawn below its content; its tags (exp-layout-<id>) join the page's.
+import { previewTokenFromRequest } from '@exponentialcms/client';
+import { cacheTagHeader } from '@exponentialcms/astro';
+import ContentView from '../components/ContentView.astro';
+import ExpLayout from '../components/ExpLayout.astro';
+import Layout from '../layouts/Layout.astro';
+import { exponential } from '../exponential/client';
+import { aliasOf, loadPage, type LoadedPage } from '../exponential/content';
+import { loadLayout, type LoadedLayout } from '../exponential/layout';
+
+export const prerender = false;
+
+const alias = aliasOf(Astro.params.path);
+const token = previewTokenFromRequest(Astro.request);
+const [loaded, layout]: [LoadedPage, LoadedLayout] =
+  alias === null
+    ? [{ page: null, draft: false, cacheTags: [] }, { layout: null, cacheTags: [] }]
+    : await Promise.all([loadPage(exponential(), alias, token), loadLayout(exponential(), alias)]);
+if (token) {
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
+} else if (loaded.page) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=3600');
+  for (const [name, value] of Object.entries(cacheTagHeader([loaded, layout]))) Astro.response.headers.set(name, value);
+}
+if (!loaded.page) Astro.response.status = 404;
+const path = `/${(alias ?? '').split('/').filter(Boolean).map(encodeURIComponent).join('/')}`;
+---
+<Layout title={loaded.page ? loaded.page.title || loaded.page.name : 'Not found'}>
+  {loaded.page ? <ContentView page={loaded.page} draft={loaded.draft} path={path} /> : <main><h1>Not found</h1><p>There is no content at this address. <a href="/">The front page</a></p></main>}
+  {loaded.page && layout.layout && <ExpLayout layout={layout.layout} edit={false} />}
+</Layout>

@@ -141,3 +141,13 @@ test('a full-stack starter without a key: the placeholder types and what to run;
   assert.equal(await runCreate(['site', '--framework', 'nuxt', '--no-webhooks', '--yes'], refused), 2);
   assert.match(refused.stderr.join(''), /always has its webhook route/);
 });
+
+test('--layouts: the full-stack starters only', async () => {
+  const cwd = await tempDir();
+  const io = fakeCreateIo(cwd);
+  assert.equal(await runCreate(['site', '--framework', 'next', '--layouts', '--yes'], io), 0);
+  assert.match(await readFile(join(cwd, 'site', 'src', 'exponential', 'blocks.tsx'), 'utf8'), /createBlockRegistry/);
+  const refused = fakeCreateIo(await tempDir());
+  assert.equal(await runCreate(['site', '--framework', 'react', '--layouts', '--yes'], refused), 2);
+  assert.match(refused.stderr.join(''), /--layouts applies to the full-stack starters/);
+});

@@ -2,6 +2,12 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `--layouts` for the full-stack starters: a page's Exponential Layouts (zones and blocks, linked zones, a block
+  registry with title, text, manual lists and a two-column container), cached with `exp-layout-<id>` tags; live edit
+  at `/exp-edit/<path>` for signed-in editors (drafts without a reload, a separate Publish button, private,
+  no-store); the editor sign-in through the site's web form (`@exponentialcms/auth/server`, encrypted session
+  cookie); writes through the same-origin proxy `/api/exp-edit`, which adds the editor's token on the server. EN and
+  DE option pages; e2e against the mock runs sign-in, draft and Publish.
 - Added: the wizard `create-exponentialcms` (`npm create exponentialcms@latest`): readline prompts, and a flag for
   every prompt (`--framework`, `--url`, `--siteaccess`, `--codegen`, `--key-env`, `--key-file`, `--webhooks`,
   `--ai-tools`, `--dir`, `--package-manager`, `--sdk-source`, `--install`, `--yes`).

@@ -21,6 +21,7 @@ import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createMockServer, exampleSite, startMockServer } from '@exponentialcms/mock';
+import { checkLayouts, oauthEnv, oauthOptions } from './layouts-check.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -30,6 +31,7 @@ const { values, positionals } = parseArgs({
     timeout: { type: 'string' },
     live: { type: 'string' },
     siteaccess: { type: 'string' },
+    layouts: { type: 'boolean' },
   },
 });
 const live = values.live;
@@ -44,7 +46,12 @@ const writer = 'expk_e2e_writer';
 // the site of the run: a mock started here, or the live site; a mock in memory signs the webhooks of a live run
 const mock = live
   ? { url: live, mock: createMockServer({ site: exampleSite() }), close: async () => {} }
-  : await startMockServer({ port: 0, site: exampleSite(), keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }] });
+  : await startMockServer({
+      port: 0,
+      site: exampleSite(),
+      keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }],
+      ...(values.layouts ? { oauth: oauthOptions(base) } : {}),
+    });
 
 // The production server, as `npm start` would run it, with the variables of .env.example set to the mock
 const env = {
@@ -63,6 +70,7 @@ const env = {
   ASTRO_TELEMETRY_DISABLED: '1',
   // adapter-node: the address the app is reached at (its CSRF check compares Origin with it)
   ORIGIN: base,
+  ...(values.layouts && !live ? oauthEnv(base) : {}),
 };
 const command = framework === 'next' ? ['npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1']] : ['npm', ['run', 'start']];
 const server = spawn(command[0], command[1], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -123,6 +131,7 @@ try {
     check('preview: an unknown token is refused', refused.status === 401 || refused.status === 400, String(refused.status));
     const evilExit = await get('/api/preview/exit?to=%2F%2Fevil.example');
     check('preview exit: //evil.example stays on the site', new URL(evilExit.headers.get('location') ?? '/', base).origin === base);
+    if (values.layouts) await checkLayouts({ base, mockUrl: mock.url, check, get, graphql, live: true });
     exitCode = failed === 0 ? 0 : 1;
   } else {
   // pages
@@ -237,6 +246,7 @@ try {
   check('preview exit: the cookie is removed', /exp_preview=;/.test(cleared) && /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(cleared), cleared);
   const evilExit = await get('/api/preview/exit?to=%2F%2Fevil.example');
   check('preview exit: //evil.example stays on the site', new URL(evilExit.headers.get('location') ?? '/', base).origin === base);
+  if (values.layouts) await checkLayouts({ base, mockUrl: mock.url, check, get, graphql, live: false });
   exitCode = failed === 0 ? 0 : 1;
   }
 } catch (error) {

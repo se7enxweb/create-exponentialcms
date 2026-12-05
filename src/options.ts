@@ -43,6 +43,11 @@ export interface ProjectOptions {
   codegen: boolean;
   webhooks: boolean;
   aiTools: boolean;
+  /**
+   * Full-stack starters: Exponential Layouts (a page's zones and blocks) with live edit for signed-in editors
+   * (drafts, no reload, a Publish button), and the editor sign-in through the site's web form.
+   */
+  layouts?: boolean;
   packageManager: PackageManager;
   sdkSource: SdkSource;
   /** Install the dependencies after writing the files. */
@@ -109,6 +114,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
         'no-webhooks': { type: 'boolean' },
         'ai-tools': { type: 'boolean' },
         'no-ai-tools': { type: 'boolean' },
+        layouts: { type: 'boolean' },
+        'no-layouts': { type: 'boolean' },
         install: { type: 'boolean' },
         'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -149,10 +156,12 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
   const webhooks = flag(v.webhooks, v['no-webhooks'], 'webhooks');
   const aiTools = flag(v['ai-tools'], v['no-ai-tools'], 'ai-tools');
   const install = flag(v.install, v['no-install'], 'install');
+  const layouts = flag(v.layouts, v['no-layouts'], 'layouts');
   if (codegen !== undefined) partial.codegen = codegen;
   if (webhooks !== undefined) partial.webhooks = webhooks;
   if (aiTools !== undefined) partial.aiTools = aiTools;
   if (install !== undefined) partial.install = install;
+  if (layouts !== undefined) partial.layouts = layouts;
   if (v['key-env'] !== undefined && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(v['key-env'])) {
     throw new UsageError(`--key-env takes the NAME of an environment variable (letters, digits, _), not the key: ${JSON.stringify(redact(v['key-env']))}`);
   }
@@ -287,6 +296,9 @@ Options:
   --webhooks                   react, vue: add server/revalidate.ts, a webhook receiver that purges a CDN
                                (the full-stack starters always have their /api/revalidate route)
   --ai-tools                   add ai/tools.ts, the read tools for AI agents
+  --layouts                    next, nuxt, sveltekit, astro: render a page's Exponential Layouts (zones,
+                               blocks) and add live edit for signed-in editors (/exp-edit: drafts without a
+                               reload, a Publish button) with the editor sign-in through the site's web form
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

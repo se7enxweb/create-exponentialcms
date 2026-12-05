@@ -1,0 +1,22 @@
+---
+// A layout (Exponential Layouts): a div per zone, ExpBlock for each block (in edit mode with the data-exp-*
+// attributes of the live edit overlay). Text only: a block's HTML parameter is never set as HTML.
+import { renderTree, type Layout } from '@exponentialcms/layouts';
+import ExpBlock from './ExpBlock.astro';
+import { registry } from '../exponential/blocks';
+import type { LayoutEntry } from '../exponential/layout';
+
+interface Props {
+  layout: Layout<LayoutEntry>;
+  edit: boolean;
+}
+const { layout, edit } = Astro.props;
+const tree = renderTree(layout, registry, { edit });
+---
+<div class="exp-layout" {...tree.attributes}>
+  {tree.zones.map((zone) => (
+    <div class={`exp-zone exp-zone-${zone.zone.identifier}`} {...zone.attributes}>
+      {zone.blocks.map((node) => <ExpBlock node={node} edit={edit} />)}
+    </div>
+  ))}
+</div>

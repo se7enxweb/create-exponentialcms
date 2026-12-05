@@ -127,6 +127,10 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
     io.err(`create-exponentialcms: the ${framework} starter always has its webhook route (/api/revalidate); --no-webhooks applies to react and vue only\n`);
     return 2;
   }
+  if (!fullStack && partial.layouts) {
+    io.err(`create-exponentialcms: --layouts applies to the full-stack starters (next, nuxt, sveltekit, astro), not to ${framework}\n`);
+    return 2;
+  }
   const options: ProjectOptions = {
     dir,
     name: packageName(dir),
@@ -137,6 +141,7 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
     codegen: partial.codegen ?? fullStack,
     webhooks: fullStack || (partial.webhooks ?? false),
     aiTools: partial.aiTools ?? false,
+    layouts: fullStack && (partial.layouts ?? false),
     packageManager: partial.packageManager ?? DEFAULTS.packageManager,
     sdkSource: partial.sdkSource ?? DEFAULTS.sdkSource,
     install: partial.install ?? false,

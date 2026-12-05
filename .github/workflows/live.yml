@@ -34,6 +34,12 @@ jobs:
             node: 24
           - apps: astro
             node: 24
+          # --layouts against the live site: the pages render (with their layout when the site's API has one) and
+          # /exp-edit is refused without a sign-in. PENDING: the editor's way (sign-in, layout drafts, Publish) runs
+          # against the mock only until the kernel's layout editing API (#412) is on the kernel's main branch and on
+          # the demo; it also needs an OAuth application on the demo.
+          - apps: next-layouts nuxt-layouts sveltekit-layouts astro-layouts
+            node: 24
     env:
       EXPONENTIAL_LIVE_URL: ${{ secrets.EXPONENTIAL_LIVE_URL }}
       EXPONENTIAL_LIVE_SITEACCESS: ${{ secrets.EXPONENTIAL_LIVE_SITEACCESS }}

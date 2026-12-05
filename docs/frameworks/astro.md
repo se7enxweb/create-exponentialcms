@@ -47,6 +47,15 @@ changes. `npm run build` reads the site for it (without `EXPONENTIAL_URL` the co
 `exp_preview` and redirects to a path of this site. With the cookie the page reads the draft and is sent
 `Cache-Control: private, no-store` without `Cache-Tag`. `/api/preview/exit` removes it.
 
+## Exponential Layouts and live edit (--layouts)
+
+With `--layouts` the starter draws a page's layout (zones and blocks) below its content: `src/components/ExpLayout.astro` and `ExpBlock.astro` (the kinds of blocks in `src/exponential/blocks.ts`); the layout's tags join the page's `Cache-Tag`. A signed-in editor
+opens `/exp-edit/<path>`: the `<exp-live-edit>` overlay saves edits as drafts without a reload, and only its
+Publish button publishes. The sign-in goes through the site's web form (two-step sign-in stays there); the tokens stay
+in an encrypted cookie on the server, and the edit page writes through the app's `/api/exp-edit` proxy. `src/middleware.ts` sends visitors of `/exp-edit` who are not signed in to `/auth/login`; the edit page's script updates the other copies of an edited field (Astro renders no component in the browser).
+Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
+[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
+
 ## Production
 
 ```sh

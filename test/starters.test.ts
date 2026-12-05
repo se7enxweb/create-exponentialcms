@@ -40,10 +40,11 @@ test('src/generated/starter-files.ts is the files of templates/ (run node script
     }
     return out;
   }
-  for (const group of ['shared', ...STARTER_NAMES] as const) {
-    const paths = (await list(join(root, group))).map((p) => relative(join(root, group), p).split('\\').join('/')).sort();
+  const groups = [...(['shared', ...STARTER_NAMES] as const).map((g) => [g, g] as const), ...(['shared', ...STARTER_NAMES] as const).map((g) => [`layouts-${g}` as const, `layouts/${g}`] as const)];
+  for (const [group, dir] of groups) {
+    const paths = (await list(join(root, dir))).map((p) => relative(join(root, dir), p).split('\\').join('/')).sort();
     assert.deepEqual(Object.keys(STARTER_FILES[group]).sort(), paths, group);
-    for (const path of paths) assert.equal(STARTER_FILES[group][path], await readFile(join(root, group, path), 'utf8'), `${group}/${path}`);
+    for (const path of paths) assert.equal(STARTER_FILES[group][path], await readFile(join(root, dir, path), 'utf8'), `${group}/${path}`);
   }
 });
 
@@ -79,10 +80,10 @@ test('every starter: no key and no server variable in code that runs in the brow
   const serverVariable = /EXPONENTIAL_(URL|SITEACCESS|READ_KEY|WEBHOOK_SECRET|SECTION_ID|API_KEY)|process\.env|\$app\/env\/private|\$env\/|astro:env\/server/;
   const publicPrefix = /\b(NEXT_PUBLIC_|NUXT_PUBLIC_|PUBLIC_|VITE_)[A-Z_]*/;
   for (const framework of STARTER_NAMES) {
-    for (const aiTools of [false, true]) {
+    for (const [aiTools, layouts] of [[false, false], [true, false], [false, true]] as const) {
       for (const sdkSource of ['npm', 'github'] as const) {
         const spec = STARTERS[framework];
-        const files = render(framework, { aiTools, sdkSource });
+        const files = render(framework, { aiTools, layouts, sdkSource });
         for (const f of files) {
           assert.doesNotMatch(f.content, /expk_[A-Za-z0-9]/, `${framework} ${f.path} holds a key`);
           assert.doesNotMatch(f.content, new RegExp(['eZ', 'Publish'].join(' ')), 'the old product name');
@@ -201,6 +202,39 @@ test('every starter: current framework versions pinned to ranges, TypeScript 6, 
       for (const script of ['dev', 'build', 'start', 'typecheck', 'codegen']) assert.ok(pkg.scripts[script], `${framework} ${script}`);
       assert.match(pkg.engines.node, /^(>=|\^)\d+\.\d+\.\d+/);
     }
+  }
+});
+
+test('every starter: --layouts adds the layout view, the edit page, the sign-in and the write proxy', () => {
+  const editRoutes: Record<FullStackFramework, string[]> = {
+    next: ['src/exponential/blocks.tsx', 'src/app/exp-edit/[[...path]]/page.tsx', 'src/app/api/exp-edit/route.ts', 'src/app/auth/[...auth]/route.ts'],
+    nuxt: ['app/components/ExpLayout.vue', 'app/pages/exp-edit/[...path].vue', 'server/api/exp-edit.post.ts', 'server/routes/auth/[...].ts', 'server/middleware/exp-edit.ts'],
+    sveltekit: ['src/lib/Layout.svelte', 'src/lib/Block.svelte', 'src/hooks.server.ts', 'src/routes/exp-edit/[...path]/+page.svelte', 'src/routes/api/exp-edit/+server.ts'],
+    astro: ['src/components/ExpLayout.astro', 'src/pages/exp-edit/[...path].astro', 'src/pages/api/exp-edit.ts', 'src/pages/auth/[...auth].ts', 'src/middleware.ts'],
+  };
+  for (const framework of STARTER_NAMES) {
+    const spec = STARTERS[framework];
+    const plain = render(framework);
+    assert.ok(!plain.some((f) => f.path.includes('exp-edit')), `${framework}: nothing of --layouts without it`);
+    const files = render(framework, { layouts: true });
+    for (const path of [...editRoutes[framework], `${spec.layoutsDirs.browser}/layout.ts`, `${spec.layoutsDirs.browser}/live-edit.ts`, `${spec.layoutsDirs.server}/editor-auth.ts`, `${spec.layoutsDirs.server}/edit-proxy.ts`]) {
+      file(files, path);
+    }
+    const deps = pkgOf(files).dependencies;
+    for (const name of ['layouts', 'auth', 'write', 'query']) assert.ok(`@exponentialcms/${name}` in deps, `${framework}: ${name}`);
+    for (const name of ['APP_URL', 'EXPONENTIAL_OAUTH_CLIENT_ID', 'EXPONENTIAL_OAUTH_CLIENT_SECRET', 'AUTH_SECRET']) {
+      assert.match(file(files, '.env.example'), new RegExp(`^${name}=$|^${name}=http`, 'm'), `${framework}: ${name}`);
+      assert.match(file(files, spec.envFile), new RegExp(`^${name}=`, 'm'), `${framework}: ${name}`);
+    }
+    // the browser modules write through the proxy only, never to the site with a token
+    const live = file(files, `${spec.layoutsDirs.browser}/live-edit.ts`);
+    assert.match(live, /'\/api\/exp-edit'/);
+    assert.doesNotMatch(live, /accessToken|Authorization|apiKey\(/);
+    const proxy = file(files, `${spec.layoutsDirs.server}/edit-proxy.ts`);
+    assert.match(proxy, /x-exp-edit/);
+    assert.match(proxy, /origin !== new URL\(options\.appUrl\)\.origin/);
+    const readme = file(files, 'README.md');
+    for (const topic of ['## Exponential Layouts and live edit', 'draft', 'Publish', 'two-step sign-in', '/api/exp-edit', 'exp-layout-<id>']) assert.ok(readme.includes(topic), `${framework} README: ${topic}`);
   }
 });
 
