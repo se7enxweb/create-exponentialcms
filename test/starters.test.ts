@@ -308,6 +308,7 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
       assert.match(proxy, /options\.notifications \? LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS : LIVE_SUBSCRIPTION;/, 'the subscription is fixed on the server');
       assert.match(proxy, /query: subscription\.document/);
       assert.match(proxy, /extraKinds: \['mutation', 'notification\.created'\]/, 'notification.created of se7enxweb/exponential#441');
+      assert.match(proxy, /' data \{ name value values \} \} \}'/, 'the fields of a notification');
       assert.ok(files.some((f) => /notifications: notificationsOn\(/.test(f.content)), `${framework}: EXPONENTIAL_LIVE_NOTIFICATIONS read on the server`);
       const feed = file(files, `${spec.layoutsDirs.browser}/live-feed.ts`);
       assert.doesNotMatch(feed, /Authorization|accessToken|Bearer/, `${framework}: no token in the browser`);

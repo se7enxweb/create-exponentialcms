@@ -21,7 +21,12 @@ import { buildSubscription } from '@exponentialcms/realtime';
  * notifications also notification.created, the user's own notifications. Nothing a browser sends changes it.
  */
 export const LIVE_SUBSCRIPTION = buildSubscription({ extraKinds: ['mutation'], purgeTags: false });
-export const LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS = buildSubscription({ extraKinds: ['mutation', 'notification.created'], purgeTags: false });
+export const LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS = withData(buildSubscription({ extraKinds: ['mutation', 'notification.created'], purgeTags: false }));
+
+/** The subscription with the fields of a package's event too (a notification: id, type, source, reference). */
+function withData(subscription: { document: string; variables: Record<string, unknown> }): { document: string; variables: Record<string, unknown> } {
+  return { ...subscription, document: subscription.document.replace(/\s*\}\s*\}\s*$/, ' data { name value values } } }') };
+}
 
 /** Whether EXPONENTIAL_LIVE_NOTIFICATIONS switches the notifications on (true or 1). */
 export function notificationsOn(value: string | boolean | undefined): boolean {

@@ -128,7 +128,7 @@ export async function checkRealtime({ base, check, get, live, mock }) {
     check('realtime: the member never sees the editor\'s event', !ids(b).includes(forEditor.id) && !b.text.includes('e2eForEditor'));
     check('realtime: no token in a stream', !/mockat_|mockrt_/.test(a.text + b.text));
     const notification = b.events.find((e) => e.event?.id === forMember.id)?.event;
-    check('realtime: the member\'s notification is notification_created with id, type, source, reference', notification?.event === 'notification_created' && JSON.stringify(notification?.data) === JSON.stringify([{ name: 'id', value: '901' }, { name: 'type', value: 'e2e.test' }, { name: 'source', value: 'e2eForMember' }, { name: 'reference', value: 'e2e/member' }]), JSON.stringify(notification));
+    check('realtime: the member\'s notification is notification_created with id, type, source, reference', notification?.event === 'notification_created' && JSON.stringify((notification?.data ?? []).map(({ name, value }) => ({ name, value }))) === JSON.stringify([{ name: 'id', value: '901' }, { name: 'type', value: 'e2e.test' }, { name: 'source', value: 'e2eForMember' }, { name: 'reference', value: 'e2e/member' }]), JSON.stringify(notification));
     check('realtime: no recipient field in a stream', !/recipient/i.test(a.text + b.text));
 
     // a reconnect resumes after the last event seen (Last-Event-ID passed through to the site)
