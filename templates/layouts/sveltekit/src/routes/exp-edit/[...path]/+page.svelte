@@ -10,13 +10,14 @@
 
   let { data }: PageProps = $props();
   // the store after every edit: the page updates without a reload
-  let shown = $state.raw(data.layout);
+  let live = $state.raw<typeof data.layout>(null);
+  const shown = $derived(live ?? data.layout);
   onMount(() => {
     const initial = data.layout;
     if (!initial) return;
     const running = startLiveEdit(initial);
     const stop = running.live.subscribe((next) => {
-      shown = next;
+      live = next;
     });
     return () => {
       stop();

@@ -132,9 +132,16 @@ export async function checkLayouts({ base, mockUrl, check, get, graphql, live })
   check('publish: public after Publish', published?.status !== undefined && after.content.title === 'Hello live edit', `${JSON.stringify(published)} ${after.content.title}`);
 
   // sign out: the session is gone
-  const logout = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { Origin: base, Cookie: jar.header() } });
+  // as the sign-out form of the edit page sends it
+  const logout = await fetch(`${base}/auth/logout`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/x-www-form-urlencoded', Cookie: jar.header() },
+    body: '',
+  });
+  const logoutText = logout.status >= 400 ? (await logout.text()).slice(0, 120) : '';
   jar.take(logout.headers);
   const again = await get('/exp-edit', { Cookie: jar.header() });
   const cleared = (logout.headers.getSetCookie?.() ?? []).map((c) => c.split(';').slice(0, 2).join(';').replace(/=[^;]{12,}/, '=<value>'));
-  check('sign-out: /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, `${again.status}; logout ${logout.status} ${logout.headers.get('location') ?? ''} ${JSON.stringify(cleared)}`);
+  check('sign-out: /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, `${again.status}; logout ${logout.status} ${logout.headers.get('location') ?? ''} ${JSON.stringify(cleared)} ${logoutText}`);
 }
