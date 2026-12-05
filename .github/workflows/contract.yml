@@ -1,0 +1,31 @@
+name: API contract
+
+# Every day, the typed API client of the apps (npm run codegen:api) is generated from the reference OpenAPI document
+# at the head of exponentialcms-api's main branch and type-checked in a React app and the Next.js starter, together
+# with the use of it their READMEs show. New feature sets land in exponentialcms-api as complete regenerated
+# contracts, so this shows on the day a set is added whether the apps still compile with it. Runs against the mock.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: codegen:api from exponentialcms-api main
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e
+        env:
+          E2E_APPS: react-full next
+          EXPONENTIAL_API_SPEC: github:se7enxweb/exponentialcms-api#main

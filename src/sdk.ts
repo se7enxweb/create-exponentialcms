@@ -20,11 +20,14 @@ export type SdkPackage =
   | 'next'
   | 'nuxt'
   | 'sveltekit'
-  | 'astro';
+  | 'astro'
+  | 'api';
 
 /**
  * The pinned commits of `--sdk-source github`: each is a pushed commit of version 1.0.0 on the main branch of
- * github.com/se7enxweb/exponentialcms-<name>.
+ * github.com/se7enxweb/exponentialcms-<name>. One exception: `codegen` is the commit @exponentialcms/api pins (its
+ * OpenAPI generator, --openapi, is on the branch feature-sets of exponentialcms-codegen until that is merged); it
+ * contains everything of the earlier main commit.
  *
  * @example
  * ```ts
@@ -39,12 +42,13 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   query: '314875af37e711c5534298ac2bdf4ec7089c0bf5',
   node: '2ba40a108b05238fd264d1e89c1c0cae102a7256',
   'ai-tools': '381877af0353e32af7d555aa3fa635f1a3d7061e',
-  codegen: '5517248d33756286287fcbbc401d4300f46280ba',
+  codegen: '574095be330302442a982642c575ac8805f1a7b5',
   datatypes: '67e50bb28d67122d09b5ba8ef6498d3e69afd5f1',
   next: 'a4818340d4a6745e1effbda5cbbd147669cf87c3',
   nuxt: 'c15474833668de70ea5eb0d68283cc22886e6dc8',
   sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
   astro: '9e20da879b1d81fb8ef955eab81f18475e94359c',
+  api: '574721cb9c357451ec87e41810da63e72a4e746b',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */

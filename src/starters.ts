@@ -7,6 +7,7 @@
 
 import { STARTER_FILES } from './generated/starter-files.js';
 import { FULL_STACK_TYPESCRIPT, sdkSpec, TOOL_VERSIONS, type SdkPackage } from './sdk.js';
+import { apiClientFile, CODEGEN_API_SCRIPT, CODEGEN_API_SCRIPT_FILE, codegenApiReadme, codegenApiScript } from './codegen-api.js';
 import type { FullStackFramework, PackageManager, ProjectOptions } from './options.js';
 
 /** One file of a new app: a path relative to the app's directory (always `/`), and its text. */
@@ -42,7 +43,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(src\/exponential\/client\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts)$/,
+    serverOnly: /^(src\/exponential\/client\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
   },
   nuxt: {
     title: 'Nuxt',
@@ -50,7 +51,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'shared/exponential/types.ts',
     envFile: '.env',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(server\/.*|ai\/tools\.ts)$/,
+    serverOnly: /^(server\/.*|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
   },
   sveltekit: {
     title: 'SvelteKit',
@@ -58,7 +59,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/lib/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:5173',
-    serverOnly: /^(src\/env\.ts|src\/lib\/exponential\/client\.ts|src\/routes\/.*\+(server|page\.server)\.ts|src\/hooks\.server\.ts|ai\/tools\.ts)$/,
+    serverOnly: /^(src\/env\.ts|src\/lib\/exponential\/client\.ts|src\/routes\/.*\+(server|page\.server)\.ts|src\/hooks\.server\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
   },
   astro: {
     title: 'Astro',
@@ -66,7 +67,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:4321',
-    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|ai\/tools\.ts)$/,
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
   },
 };
 
@@ -104,6 +105,7 @@ export function renderStarter(o: StarterOptions, aiTools: string): File[] {
     { path: '.env.example', content: envExample(o) },
     { path: spec.envFile, content: envLocal(o) },
     { path: 'README.md', content: readme(o) },
+    { path: CODEGEN_API_SCRIPT_FILE, content: codegenApiScript(o.url, apiClientFile(spec.contentDir)) },
   );
   if (o.aiTools) {
     files.push({ path: 'ai/tools.ts', content: aiTools }, { path: 'tsconfig.ai.json', content: TSCONFIG_AI });
@@ -121,7 +123,7 @@ function packageJson(o: StarterOptions): string {
   const sdk = (name: SdkPackage): [string, string] => [`@exponentialcms/${name}`, sdkSpec(name, o.sdkSource)];
   const v = TOOL_VERSIONS;
   const dependencies: [string, string][] = [sdk('client'), sdk('richtext'), sdk(o.framework)];
-  const devDependencies: [string, string][] = [sdk('codegen'), sdk('datatypes'), ['typescript', FULL_STACK_TYPESCRIPT], ['@types/node', v['@types/node']]];
+  const devDependencies: [string, string][] = [sdk('codegen'), sdk('datatypes'), sdk('api'), ['typescript', FULL_STACK_TYPESCRIPT], ['@types/node', v['@types/node']]];
   let scripts: [string, string][];
   let engine: string;
   switch (o.framework) {
@@ -172,7 +174,7 @@ function packageJson(o: StarterOptions): string {
       engine = '>=22.23.4';
       break;
   }
-  scripts.push(['codegen', starterCodegenCommand(o)]);
+  scripts.push(['codegen', starterCodegenCommand(o)], ['codegen:api', CODEGEN_API_SCRIPT]);
   if (o.aiTools) {
     dependencies.push(sdk('ai-tools'), sdk('query'));
     scripts.push(['ai', 'node ai/tools.ts']);
@@ -365,7 +367,8 @@ The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.ex
 | \`${r('build')}\` | the production build (needs the site: ${o.framework === 'astro' ? 'the content loader reads it' : o.framework === 'next' ? 'the front page is rendered at build time' : 'the types are checked against it'}) |
 | \`${r('start')}\` | the production server (PORT, HOST${o.framework === 'next' ? '' : `; reads \`${spec.envFile}\``}) |
 | \`${r('typecheck')}\` | the TypeScript check of every file |
-| \`${r('codegen')}\` | writes the types of the site's content classes to \`${spec.typesFile}\` |`);
+| \`${r('codegen')}\` | writes the types of the site's content classes to \`${spec.typesFile}\` |
+| \`${r('codegen:api')}\` | writes the typed API client of the site to \`${apiClientFile(spec.contentDir)}\` |`);
   if (o.aiTools) parts.push(`| \`${r('ai')}\` | the AI read tools example of \`ai/tools.ts\` |`);
   parts.push(`
 ## What is where
@@ -391,6 +394,7 @@ change (\`exponential-codegen ... --check\` in CI fails when the file is out of 
 classes \`article\`, \`folder\` and \`image\` in its fragments: a site with classes of its own changes the fragments in
 \`${spec.contentDir}/content.ts\`, runs codegen, and the type check shows what to adapt.
 
+${codegenApiReadme(r('codegen:api'), spec.contentDir)}
 ## Caching and the webhook route
 
 ${CACHING[o.framework]}

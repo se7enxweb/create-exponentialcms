@@ -17,7 +17,9 @@ jobs:
     # Every template: scaffolded with --sdk-source github, installed, type-checked and built. The single-page apps
     # render in a DOM against @exponentialcms/mock; the full-stack starters run their production server against it
     # and are checked over HTTP (pages, 404, the signed webhook route, previews). Nuxt 4 and Astro 7 need Node 22.23+.
-    name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})
+    # The entries with api: main take @exponentialcms/api from the head of its main branch, so the typed API client
+    # (npm run codegen:api) is generated and type-checked from every new version of the reference contract.
+    name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})${{ matrix.api && format(', api {0}', matrix.api) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -42,6 +44,9 @@ jobs:
             node: 24
           - apps: astro
             node: '22.23'
+          - apps: react-full next
+            node: 24
+            api: main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,3 +57,4 @@ jobs:
       - run: npm run e2e
         env:
           E2E_APPS: ${{ matrix.apps }}
+          EXPONENTIAL_API_SPEC: ${{ matrix.api && format('github:se7enxweb/exponentialcms-api#{0}', matrix.api) || '' }}

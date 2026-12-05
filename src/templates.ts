@@ -7,6 +7,7 @@
 import { sdkSpec, TOOL_VERSIONS, type SdkPackage } from './sdk.js';
 import { isFullStack, type Framework, type PackageManager, type ProjectOptions } from './options.js';
 import { renderStarter, STARTERS } from './starters.js';
+import { apiClientFile, CODEGEN_API_SCRIPT, CODEGEN_API_SCRIPT_FILE, codegenApiReadme, codegenApiScript } from './codegen-api.js';
 
 /** One file of a new app: a path relative to the app's directory (always `/`), and its text. */
 export interface ProjectFile {
@@ -60,7 +61,12 @@ export function renderProject(options: TemplateOptions): ProjectFile[] {
   } else {
     files.push({ path: 'src/main.ts', content: VUE_MAIN }, { path: 'src/App.vue', content: vueApp(options.codegen) });
   }
-  if (options.codegen) files.push({ path: CONTENT_TYPES_FILE, content: CONTENT_TYPES_STUB });
+  if (options.codegen) {
+    files.push(
+      { path: CONTENT_TYPES_FILE, content: CONTENT_TYPES_STUB },
+      { path: CODEGEN_API_SCRIPT_FILE, content: codegenApiScript(options.url, apiClientFile()) },
+    );
+  }
   if (options.webhooks) files.push({ path: 'server/revalidate.ts', content: REVALIDATE_TS });
   if (options.aiTools) files.push({ path: 'ai/tools.ts', content: AI_TOOLS_TS });
   return sort(files);
@@ -121,8 +127,8 @@ function packageJson(o: TemplateOptions): string {
     ['typecheck', `${o.framework === 'vue' ? 'vue-tsc' : 'tsc'} --noEmit && tsc -p tsconfig.node.json --noEmit`],
   ];
   if (o.codegen) {
-    devDependencies.push(sdk('codegen'), sdk('datatypes'));
-    scripts.push(['codegen', codegenCommand(o)]);
+    devDependencies.push(sdk('codegen'), sdk('datatypes'), sdk('api'));
+    scripts.push(['codegen', codegenCommand(o)], ['codegen:api', CODEGEN_API_SCRIPT]);
   }
   if (o.webhooks) {
     dependencies.push(sdk('node'));
@@ -502,7 +508,10 @@ restart \`${run('dev')}\`.
 | \`${run('build')}\` | the production build in \`dist/\` |
 | \`${run('preview')}\` | serves \`dist/\` |
 | \`${run('typecheck')}\` | the TypeScript check |`);
-  if (o.codegen) parts.push(`| \`${run('codegen')}\` | writes the content types of the site to \`${CONTENT_TYPES_FILE}\` |`);
+  if (o.codegen) {
+    parts.push(`| \`${run('codegen')}\` | writes the content types of the site to \`${CONTENT_TYPES_FILE}\` |
+| \`${run('codegen:api')}\` | writes the typed API client of the site to \`${apiClientFile()}\` |`);
+  }
   if (o.webhooks) parts.push(`| \`${run('revalidate')}\` | the webhook receiver of \`server/revalidate.ts\` |`);
   if (o.aiTools) parts.push(`| \`${run('ai')}\` | the AI read tools example of \`ai/tools.ts\` |`);
   parts.push(`
@@ -537,7 +546,9 @@ EXPONENTIAL_API_KEY=expk_... ${run('codegen')}
 \`\`\`
 
 The key is read from the environment, never from the command line, and is not written anywhere. Run it again when the
-classes change; \`exponential-codegen ... --check\` in CI fails when the file is out of date.`);
+classes change; \`exponential-codegen ... --check\` in CI fails when the file is out of date.
+
+${codegenApiReadme(run('codegen:api'))}`);
   }
   if (o.webhooks) {
     parts.push(`

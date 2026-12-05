@@ -36,3 +36,37 @@ After the install the wizard runs the generator against the site. It needs a key
 with a key and `--install` the wizard runs the generator once. Without a key (or with `--no-codegen`) the file is a
 placeholder with what the generator writes for a standard install (folder, article, image, user), and the app
 compiles and runs with it.
+
+## The typed API client: codegen:api
+
+`--codegen` (and every full-stack starter) also adds `@exponentialcms/api` and a `codegen:api` script
+(`node scripts/codegen-api.mjs`). It writes a typed client of every operation of the Exponential API contract (health,
+search, media, taxonomy, SEO, the ezjscore server functions a site opts in to ...) with `exponential-codegen --openapi`,
+and needs **no key**:
+
+```sh
+npm run codegen:api
+npm run codegen:api -- --check     # CI: exit 1 when the file is out of date
+```
+
+| Where the client goes | |
+|---|---|
+| `src/exponential-api.ts` | react, vue |
+| `src/exponential/api.ts` | Next.js, Astro |
+| `server/exponential/api.ts` | Nuxt (server only) |
+| `src/lib/exponential/api.ts` | SvelteKit |
+
+| The OpenAPI document | When |
+|---|---|
+| the site's own `/api/openapi.json` | when the site serves it (the contract pull requests of Exponential, not yet on main) |
+| the reference document of `@exponentialcms/api` | otherwise: **the default for now** |
+
+The script tries `<EXPONENTIAL_URL>/api/openapi.json` (the URL given to the wizard when `EXPONENTIAL_URL` is not set)
+for ten seconds and takes the reference document when the site answers anything but an OpenAPI 3 document. A site
+answers only the feature sets it switched on (`rest.ini [ApiOperationSettings] EnabledSetList[]`); a call of another
+set answers 404 or 403 (`ExponentialApiError`).
+
+`@exponentialcms/codegen` is pinned to the commit `@exponentialcms/api` itself pins, so the client of a new app is
+made exactly as the package's own. CI generates the client from the head of `exponentialcms-api`'s main branch and
+type-checks it in a React app and the Next.js starter, on every push and daily (workflow "API contract"), so a feature
+set added there is covered the day it lands.
