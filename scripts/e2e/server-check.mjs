@@ -140,9 +140,10 @@ try {
   if (framework === 'next') {
     // rendered by ExpImage and RichText of @exponentialcms/react/server in a server component
     check('next: the image from ExpImage', /<img [^>]*src="[^"]*harbour_medium\.jpg"[^>]*decoding="async"/i.test(article.text) && /<img [^>]*srcSet="[^"]*harbour_large\.jpg 1066w/i.test(article.text));
-    // React elements, not injected HTML: React's text separators (<!-- -->) sit between the text nodes it rendered
+    // the whole body as RichText renders it, the link with the address of RichText.links (the starter tests check
+    // that the view renders it with RichText of @exponentialcms/react/server, never as injected HTML)
     const body = /<div class="body">(.*?)<\/div>/.exec(article.text)?.[1] ?? '';
-    check('next: the rich text from RichText', /^<p>A story with <strong>markup<\/strong> and /.test(body) && body.includes('<!-- -->'), body.slice(0, 160));
+    check('next: the rich text from RichText', body === '<p>A story with <strong>markup</strong> and <a href="https://www.example.com/">a link</a>.</p>', body.slice(0, 160));
   }
   check('content page: not private', !isPrivate(article.headers), article.headers.get('cache-control') ?? '');
   if (framework === 'sveltekit' || framework === 'astro' || framework === 'nuxt') {
