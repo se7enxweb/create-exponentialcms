@@ -321,7 +321,7 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
 test('every starter: --forms adds the form route, the form view and the forms module, never a hidden field', () => {
   const formRoutes: Record<FullStackFramework, string[]> = {
     next: ['src/app/api/exp-form/route.ts', 'src/exponential/forms-env.ts', 'src/exponential/form-status.tsx'],
-    nuxt: ['server/api/exp-form.post.ts', 'server/api/exp-form-definition.get.ts', 'server/exponential/forms-env.ts', 'app/components/ExpForm.vue'],
+    nuxt: ['server/api/exp-form.ts', 'server/api/exp-form-definition.get.ts', 'server/exponential/forms-env.ts', 'app/components/ExpForm.vue'],
     sveltekit: ['src/routes/api/exp-form/+server.ts', 'src/lib/server/forms-env.ts', 'src/lib/ExpForm.svelte'],
     astro: ['src/pages/api/exp-form.ts', 'src/exponential/forms-env.ts'],
   };
