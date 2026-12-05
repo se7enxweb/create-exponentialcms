@@ -6,6 +6,10 @@
 // each subscriber only the events it may read, and a recipient-only event only to its recipient, so one user never
 // sees another user's events. Only this app's own pages may open it (Sec-Fetch-Site, Origin), only with a session.
 //
+// EXPONENTIAL_LIVE_NOTIFICATIONS=true adds the user's own notifications: the kind notification.created of the feature
+// set notifications (se7enxweb/exponential#441; recipient-only, fields id, type, source, reference). Leave it off for a
+// site without that kind, which would refuse the whole subscription.
+//
 // Unbuffered output: the answer has `X-Accel-Buffering: no` and `Cache-Control: no-store`. A proxy in front of this app
 // (nginx, Apache, a CDN) must neither buffer nor compress text/event-stream and must keep an idle connection open
 // longer than the heartbeat (15 s); see the README, "Live events".
@@ -13,10 +17,16 @@ import type { AuthHandlers } from '@exponentialcms/auth/server';
 import { buildSubscription } from '@exponentialcms/realtime';
 
 /**
- * The subscription of every browser: the core kinds and clear, and the kind mutation (the site's recipient-only events
- * come as it), with the ids of each event. Nothing a browser sends changes it.
+ * The subscription of every browser: the core kinds and clear, and the kind mutation, with the ids of each event; with
+ * notifications also notification.created, the user's own notifications. Nothing a browser sends changes it.
  */
 export const LIVE_SUBSCRIPTION = buildSubscription({ extraKinds: ['mutation'], purgeTags: false });
+export const LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS = buildSubscription({ extraKinds: ['mutation', 'notification.created'], purgeTags: false });
+
+/** Whether EXPONENTIAL_LIVE_NOTIFICATIONS switches the notifications on (true or 1). */
+export function notificationsOn(value: string | boolean | undefined): boolean {
+  return value === true || value === 'true' || value === '1';
+}
 
 const LAST_EVENT_ID = /^[0-9A-Za-z.:_-]{1,128}$/;
 
@@ -35,6 +45,8 @@ export interface LiveProxyOptions {
   siteaccess?: string | undefined;
   /** The address of this app (APP_URL): a request with an Origin must come from it. */
   appUrl: string;
+  /** Subscribe to the user's notifications too (EXPONENTIAL_LIVE_NOTIFICATIONS; the site needs #441). */
+  notifications?: boolean | undefined;
   fetch?: typeof fetch;
 }
 
@@ -59,12 +71,13 @@ export async function liveProxy(request: Request, options: LiveProxyOptions): Pr
   // the site's stream ends when the browser goes away
   const upstreamAbort = new AbortController();
   request.signal.addEventListener('abort', () => upstreamAbort.abort(), { once: true });
+  const subscription = options.notifications ? LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS : LIVE_SUBSCRIPTION;
   let upstream: Response;
   try {
     upstream = await (options.fetch ?? fetch)(`${options.site.replace(/\/+$/, '')}/api/graphql/subscribe`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ query: LIVE_SUBSCRIPTION.document, variables: LIVE_SUBSCRIPTION.variables }),
+      body: JSON.stringify({ query: subscription.document, variables: subscription.variables }),
       redirect: 'error',
       signal: upstreamAbort.signal,
     });

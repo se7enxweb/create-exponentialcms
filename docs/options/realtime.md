@@ -17,7 +17,8 @@ npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framewo
    and resumes with `Last-Event-ID`). It sends no token and cannot choose what it subscribes to.
 2. The route checks the request (GET only: 405; another site by `Sec-Fetch-Site` or `Origin`: 403), reads the session
    cookie (no session: 401) and opens the site's `/api/graphql/subscribe` with **the user's own token**, added on the
-   server, and the subscription fixed in `live-proxy.ts` (`LIVE_SUBSCRIPTION`).
+   server, and the subscription fixed in `live-proxy.ts` (`LIVE_SUBSCRIPTION`; with notifications
+   `LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS`).
 3. The site's stream is passed through as it comes, with `Content-Type: text/event-stream`, `Cache-Control: no-store`
    and `X-Accel-Buffering: no`. When the browser leaves, the stream to the site ends too.
 
@@ -50,12 +51,21 @@ An event stream only works when nothing between the site and the browser holds i
   `SubscriptionMaxDuration`, 280 s); every open stream holds an FPM process, so keep `MaxSubscriptions` below what
   `pm.max_children` leaves for pages (under Velocity: what its `StreamShare` leaves).
 
+## Notifications
+
+`EXPONENTIAL_LIVE_NOTIFICATIONS=true` adds the user's own notifications to the stream: the kind
+`notification.created` of the feature set notifications (fields `id`, `type`, `source`, `reference`). The site
+declares it for one recipient (`'recipient' => true`): only that user hears it, over `/api/graphql/subscribe` and
+`events.feed`, never another user, and no webhook carries it. The recipient is never a field of the event. Leave the
+variable empty for a site without that kind: the site would refuse the whole subscription.
+
 ## What waits for the kernel
 
-Recipient-only events (an event for one user only: a notification, the state of the user's own basket) need a piece
-of the site's event stream that is not on Exponential's main branch yet. Until then the site sends the events every
-signed-in user may read. The e2e runs the per-user way against @exponentialcms/mock (option `recipients` of an event),
-and the live job checks the page and the refusals only (PENDING).
+Recipient-only event kinds and `notification.created` come with the kernel PR se7enxweb/exponential#441
+(`headless-notifications-stream`), not on Exponential's main branch yet. Until it is (and on the site), leave
+`EXPONENTIAL_LIVE_NOTIFICATIONS` empty; the site then sends the events every signed-in user may read. The e2e runs the
+per-user way against @exponentialcms/mock (`mock.notify(userId, ...)`, the kind as #441 declares it), and the live
+job checks the page and the refusals only (PENDING #441).
 
 ## Tests
 

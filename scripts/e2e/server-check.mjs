@@ -82,6 +82,8 @@ const env = {
   ...(values.auth ? authEnv() : {}),
   ...(values.auth && !live ? oidcEnv(mock.url) : {}),
   ...(values.forms ? { APP_URL: base, ...formsEnv() } : {}),
+  // the mock has the kind notification.created of se7enxweb/exponential#441; a live site gets it with that PR
+  ...(values.realtime && !live ? { EXPONENTIAL_LIVE_NOTIFICATIONS: 'true' } : {}),
 };
 const command = framework === 'next' ? ['npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1']] : ['npm', ['run', 'start']];
 const server = spawn(command[0], command[1], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });

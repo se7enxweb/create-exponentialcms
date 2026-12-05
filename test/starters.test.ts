@@ -305,14 +305,18 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
       assert.match(proxy, /'X-Accel-Buffering': 'no'/);
       assert.match(proxy, /'Cache-Control': 'no-store'/);
       assert.match(proxy, /Authorization: `Bearer \$\{session\.tokens\.accessToken\}`/);
-      assert.match(proxy, /query: LIVE_SUBSCRIPTION\.document/, 'the subscription is fixed on the server');
+      assert.match(proxy, /options\.notifications \? LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS : LIVE_SUBSCRIPTION;/, 'the subscription is fixed on the server');
+      assert.match(proxy, /query: subscription\.document/);
+      assert.match(proxy, /extraKinds: \['mutation', 'notification\.created'\]/, 'notification.created of se7enxweb/exponential#441');
+      assert.ok(files.some((f) => /notifications: notificationsOn\(/.test(f.content)), `${framework}: EXPONENTIAL_LIVE_NOTIFICATIONS read on the server`);
       const feed = file(files, `${spec.layoutsDirs.browser}/live-feed.ts`);
       assert.doesNotMatch(feed, /Authorization|accessToken|Bearer/, `${framework}: no token in the browser`);
       assert.match(feed, /LIVE_ROUTE = '\/api\/exp-live'/);
       const env = file(files, '.env.example');
-      for (const name of ['APP_URL', 'EXPONENTIAL_OAUTH_CLIENT_ID', 'EXPONENTIAL_OAUTH_CLIENT_SECRET', 'AUTH_SECRET']) {
+      for (const name of ['APP_URL', 'EXPONENTIAL_OAUTH_CLIENT_ID', 'EXPONENTIAL_OAUTH_CLIENT_SECRET', 'AUTH_SECRET', 'EXPONENTIAL_LIVE_NOTIFICATIONS']) {
         assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
       }
+      assert.match(file(files, 'README.md'), /se7enxweb\/exponential#441/);
       assert.match(file(files, 'README.md'), /## Live events[\s\S]*X-Accel-Buffering: no[\s\S]*output_buffering/);
     }
   }

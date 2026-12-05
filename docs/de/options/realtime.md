@@ -50,13 +50,22 @@ Ein Event-Stream funktioniert nur, wenn ihn zwischen Site und Browser nichts zur
   `SubscriptionMaxDuration`, 280 s); jeder offene Stream belegt einen FPM-Prozess, halten Sie `MaxSubscriptions` also
   unter dem, was `pm.max_children` für Seiten übrig lässt (unter Velocity: was dessen `StreamShare` übrig lässt).
 
+## Benachrichtigungen
+
+`EXPONENTIAL_LIVE_NOTIFICATIONS=true` nimmt die eigenen Benachrichtigungen des Benutzers in den Stream auf: die Art
+`notification.created` des Feature-Sets notifications (Felder `id`, `type`, `source`, `reference`). Die Site
+deklariert sie für einen Empfänger (`'recipient' => true`): nur dieser Benutzer hört sie, über
+`/api/graphql/subscribe` und `events.feed`, nie ein anderer, und kein Webhook trägt sie. Der Empfänger ist nie ein Feld
+des Ereignisses. Lassen Sie die Variable für eine Site ohne diese Art leer: die Site würde das ganze Abonnement
+ablehnen.
+
 ## Was auf den Kernel wartet
 
-Ereignisse nur für einen Empfänger (eine Benachrichtigung, der Stand des eigenen Warenkorbs) brauchen ein Stück des
-Event-Streams der Site, das noch nicht auf dem main-Branch von Exponential ist. Bis dahin sendet die Site die
-Ereignisse, die jeder angemeldete Benutzer lesen darf. Der e2e-Test prüft den Weg pro Benutzer gegen
-@exponentialcms/mock (Option `recipients` eines Ereignisses); der Live-Job prüft nur die Seite und die Ablehnungen
-(PENDING).
+Ereignisarten nur für einen Empfänger und `notification.created` kommen mit dem Kernel-PR se7enxweb/exponential#441
+(`headless-notifications-stream`), noch nicht auf dem main-Branch von Exponential. Bis er dort (und auf der Site) ist,
+lassen Sie `EXPONENTIAL_LIVE_NOTIFICATIONS` leer; die Site sendet dann die Ereignisse, die jeder angemeldete Benutzer
+lesen darf. Der e2e-Test prüft den Weg pro Benutzer gegen @exponentialcms/mock (`mock.notify(userId, ...)`, die Art
+so, wie #441 sie deklariert); der Live-Job prüft nur die Seite und die Ablehnungen (PENDING #441).
 
 ## Tests
 

@@ -42,6 +42,10 @@ export default defineConfig({
       FORMS_RATE_LIMIT: envField.string({ context: 'server', access: 'secret', optional: true }),
       FORMS_RATE_WINDOW: envField.string({ context: 'server', access: 'secret', optional: true }),
       // @exp-endif
+      // @exp-if realtime
+      // true: /live also shows the user's notifications (the site needs the kind notification.created)
+      EXPONENTIAL_LIVE_NOTIFICATIONS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // @exp-endif
     },
   },
 });

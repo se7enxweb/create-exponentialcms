@@ -2,6 +2,12 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: `--realtime` points at the kernel PR that brings recipient-only events, se7enxweb/exponential#441
+  (`headless-notifications-stream`; a kind declared with `'recipient' => true`, the first `notification.created`).
+  `EXPONENTIAL_LIVE_NOTIFICATIONS=true` adds that kind (fields `id`, `type`, `source`, `reference`) to the fixed
+  subscription of `/api/exp-live`; empty by default, since a site without it refuses the subscription. The e2e emits
+  the member's and the editor's notifications with the mock's `mock.notify` (mock pinned at the kind as #441 declares
+  it) and checks the fields and that no recipient field reaches a stream; the live entry is PENDING #441.
 - Added: `--realtime` for the full-stack starters: `/live` shows the live events of the signed-in user. The browser
   opens the app's `/api/exp-live` without a token; the route checks the request (GET only, same site, a session) and
   opens the site's `/api/graphql/subscribe` with the user's own token from the session cookie and a subscription fixed

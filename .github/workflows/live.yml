@@ -53,9 +53,9 @@ jobs:
           - apps: next-forms nuxt-forms sveltekit-forms astro-forms
             node: 24
           # --realtime against the live site: the page /live and the refusals of /api/exp-live (no session, another
-          # site, another method). PENDING: the signed-in streams and recipient-only events need the kernel piece for
-          # per-user events on /api/graphql/subscribe (no kernel PR yet); until it is on the kernel's main branch and
-          # on the demo, the streams of two users run against the mock only.
+          # site, another method). PENDING se7enxweb/exponential#441: the signed-in streams and the recipient-only kind
+          # notification.created (EXPONENTIAL_LIVE_NOTIFICATIONS) need it on the kernel's main branch and on the demo;
+          # until then the streams of two users run against the mock only.
           - apps: next-realtime nuxt-realtime sveltekit-realtime astro-realtime
             node: 24
     env:

@@ -3,8 +3,9 @@
 // and to another method (405); then two users signed in through the site's form, each with a stream through the proxy:
 // the headers of an unbuffered stream (text/event-stream, no-store, X-Accel-Buffering: no) and no token anywhere; the
 // site opened with each user's own token; an event for everyone reaches both; a recipient-only event reaches its
-// recipient only, never the other user; a reconnect with Last-Event-ID resumes after the last event seen. A live run
-// checks the page and the refusals only (recipient-only events need a kernel piece that is not on main yet).
+// recipient only, never the other user: a notification (notification.created with id, type, source, reference, as
+// se7enxweb/exponential#441 declares it; EXPONENTIAL_LIVE_NOTIFICATIONS=true) and no recipient field in it; a reconnect
+// with Last-Event-ID resumes after the last event seen. A live run checks the page and the refusals only (PENDING #441).
 import { URLSearchParams } from 'node:url';
 import { TextDecoder } from 'node:util';
 import { Jar } from './layouts-check.mjs';
@@ -115,8 +116,8 @@ export async function checkRealtime({ base, check, get, live, mock }) {
     const opened = mock.requests.filter((r) => r.path.endsWith('/api/graphql/subscribe')).slice(-2);
     check('realtime: the site was asked with each user\'s own token', opened.map((r) => r.user?.id).sort().join(',') === '14,15', JSON.stringify(opened.map((r) => r.user)));
 
-    const forMember = mock.emitEvent({ event: 'mutation', mutation: 'e2eForMember', recipients: [MEMBER.userId] });
-    const forEditor = mock.emitEvent({ event: 'mutation', mutation: 'e2eForEditor', recipients: [14] });
+    const forMember = mock.notify(MEMBER.userId, { id: 901, type: 'e2e.test', source: 'e2eForMember', reference: 'e2e/member' });
+    const forEditor = mock.notify(14, { id: 902, type: 'e2e.test', source: 'e2eForEditor', reference: 'e2e/editor' });
     const everyone = mock.emitEvent({ event: 'mutation', mutation: 'e2eForEveryone' });
     const ids = (s) => s.events.map((e) => e.event?.id);
     const seen = await until(() => ids(a).includes(everyone.id) && ids(b).includes(everyone.id));
@@ -126,6 +127,9 @@ export async function checkRealtime({ base, check, get, live, mock }) {
     check('realtime: the editor never sees the member\'s event', !ids(a).includes(forMember.id) && !a.text.includes('e2eForMember'));
     check('realtime: the member never sees the editor\'s event', !ids(b).includes(forEditor.id) && !b.text.includes('e2eForEditor'));
     check('realtime: no token in a stream', !/mockat_|mockrt_/.test(a.text + b.text));
+    const notification = b.events.find((e) => e.event?.id === forMember.id)?.event;
+    check('realtime: the member\'s notification is notification_created with id, type, source, reference', notification?.event === 'notification_created' && JSON.stringify(notification?.data) === JSON.stringify([{ name: 'id', value: '901' }, { name: 'type', value: 'e2e.test' }, { name: 'source', value: 'e2eForMember' }, { name: 'reference', value: 'e2e/member' }]), JSON.stringify(notification));
+    check('realtime: no recipient field in a stream', !/recipient/i.test(a.text + b.text));
 
     // a reconnect resumes after the last event seen (Last-Event-ID passed through to the site)
     const last = a.events.find((e) => e.event?.id === forEditor.id)?.sseId;

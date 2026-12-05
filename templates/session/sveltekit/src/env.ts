@@ -34,4 +34,7 @@ export const variables = defineEnvVars({
   FORMS_RATE_LIMIT: { description: 'Forms one visitor may send to one form per window (default 5)', schema: optional },
   FORMS_RATE_WINDOW: { description: 'The window of FORMS_RATE_LIMIT in seconds (default 600)', schema: optional },
   // @exp-endif
+  // @exp-if realtime
+  EXPONENTIAL_LIVE_NOTIFICATIONS: { description: 'true: /live also shows the user\'s notifications (the site needs the kind notification.created)', schema: optional },
+  // @exp-endif
 });

@@ -410,6 +410,7 @@ AUTH_SECRET=
 EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
+` : ''}${o.realtime ? `EXPONENTIAL_LIVE_NOTIFICATIONS=
 ` : ''}${o.forms ? `${o.layouts || o.auth || o.realtime ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
 EXPONENTIAL_FORM_CLASSES=
 EXPONENTIAL_HIDDEN_FIELDS=
@@ -463,6 +464,9 @@ EXPONENTIAL_SOCIAL_PROVIDERS=
 EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
+` : ''}${o.realtime ? `# --realtime: true adds the user's own notifications to /live (the kind notification.created of the feature set
+# notifications, se7enxweb/exponential#441). Empty for a site without it: the site would refuse the subscription.
+EXPONENTIAL_LIVE_NOTIFICATIONS=
 ` : ''}`;
 }
 
@@ -645,9 +649,15 @@ user's events. Without a session the route answers 401, to another site 403. It 
   stream (graphql.ini \`SubscriptionMaxDuration\`, 280 s by default); each open stream holds an FPM process, so keep
   \`MaxSubscriptions\` below what the pool's \`pm.max_children\` leaves for pages.
 
-What waits for the kernel: recipient-only events (an event for one user only) need a piece of the site's event
-stream that is not on Exponential's main branch yet; until then the site sends the events every signed-in user may
-read, and the e2e of this starter runs the per-user way against @exponentialcms/mock only.
+**Notifications.** \`EXPONENTIAL_LIVE_NOTIFICATIONS=true\` adds the user's own notifications to the stream: the kind
+\`notification.created\` (fields \`id\`, \`type\`, \`source\`, \`reference\`) of the feature set notifications, which the site
+sends to its recipient alone, never to another user or a webhook. Leave it empty for a site without that kind: the
+site would refuse the whole subscription.
+
+What waits for the kernel: recipient-only event kinds and \`notification.created\` come with se7enxweb/exponential#441
+(\`headless-notifications-stream\`), not on Exponential's main branch yet; until then leave
+\`EXPONENTIAL_LIVE_NOTIFICATIONS\` empty, and the e2e of this starter runs the per-user way against
+@exponentialcms/mock only.
 
 `;
 }
