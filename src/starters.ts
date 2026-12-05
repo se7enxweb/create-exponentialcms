@@ -594,7 +594,7 @@ const FORMS_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
   next: `src/app/api/exp-form/route.ts      the form route: checks a post and sends it to the site (formsSubmit)
 src/exponential/forms.ts            the forms: the definition of a page's form, CSRF tokens, the checks of the route
 src/exponential/view.tsx            also: ExpForm, the form of a page (server component); form-status.tsx its status`,
-  nuxt: `server/api/exp-form.post.ts         the form route: checks a post and sends it to the site (formsSubmit)
+  nuxt: `server/api/exp-form.ts              the form route: checks a post and sends it to the site (formsSubmit)
 server/api/exp-form-definition.get.ts  the form of a page, for ExpForm.vue
 server/exponential/forms.ts         the forms: the definition of a page's form, CSRF tokens, the checks of the route
 app/components/ExpForm.vue          the form of a page and the status of a submission`,
