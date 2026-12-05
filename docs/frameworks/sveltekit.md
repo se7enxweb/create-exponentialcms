@@ -57,7 +57,7 @@ Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` 
 With `--auth` everyone can sign in through the site's own web form (two-step sign-in and passkeys stay there, never
 the API) and see `/account`: who is signed in (from `currentUser`, asked on the server with the person's own token),
 sign-out, social sign-in through the site's `user2fa/oauth/<provider>` page, and links to the site's registration,
-password reset, two-step sign-in and passkey pages. `src/routes/account/+page.server.ts` loads the data from `$lib/server/account.ts`; `src/hooks.server.ts` answers `/auth/*` and `/auth/oidc/*` and refreshes the session cookies of `/account`. An external OpenID Connect provider is optional
+password reset, two-step sign-in and passkey pages. `src/routes/account/+page.server.ts` loads the data from `src/lib/server/account.ts`; `src/hooks.server.ts` answers `/auth/*` and `/auth/oidc/*` and refreshes the session cookies of `/account`. An external OpenID Connect provider is optional
 (`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
 [options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
 
