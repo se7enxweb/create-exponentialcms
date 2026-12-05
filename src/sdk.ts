@@ -25,7 +25,8 @@ export type SdkPackage =
   | 'layouts'
   | 'auth'
   | 'write'
-  | 'forms';
+  | 'forms'
+  | 'realtime';
 
 /**
  * The pinned commits of `--sdk-source github`: each is a pushed commit of version 1.0.0 on the main branch of
@@ -57,6 +58,7 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   auth: '3e34d1df0551f4b2e4dce892f606f18e80f718d8',
   write: '787a72c77c6c7a9b7e4d83ef50b55deb6be734a1',
   forms: 'fa381b32089330fcce9ee9bb668df61e2c07db1e',
+  realtime: 'cca7cc6f31afaca842af0d1dc88c94dd2b5f2a62',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */

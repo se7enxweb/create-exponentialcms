@@ -43,7 +43,7 @@ test('src/generated/starter-files.ts is the files of templates/ (run node script
   const names = ['shared', ...STARTER_NAMES] as const;
   const groups = [
     ...names.map((g) => [g, g] as const),
-    ...(['session', 'layouts', 'auth', 'forms'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
+    ...(['session', 'layouts', 'auth', 'forms', 'realtime'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
   ];
   for (const [group, dir] of groups) {
     const paths = (await list(join(root, dir))).map((p) => relative(join(root, dir), p).split('\\').join('/')).sort();
@@ -84,10 +84,10 @@ test('every starter: no key and no server variable in code that runs in the brow
   const serverVariable = /EXPONENTIAL_(URL|SITEACCESS|READ_KEY|WEBHOOK_SECRET|SECTION_ID|API_KEY)|process\.env|\$app\/env\/private|\$env\/|astro:env\/server/;
   const publicPrefix = /\b(NEXT_PUBLIC_|NUXT_PUBLIC_|PUBLIC_|VITE_)[A-Z_]*/;
   for (const framework of STARTER_NAMES) {
-    for (const [aiTools, layouts, auth, forms] of [[false, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, true, false], [false, true, true, false], [false, false, false, true], [false, true, true, true]] as const) {
+    for (const [aiTools, layouts, auth, forms, realtime] of [[false, false, false, false, false], [true, false, false, false, false], [false, true, false, false, false], [false, false, true, false, false], [false, true, true, false, false], [false, false, false, true, false], [false, true, true, true, false], [false, false, false, false, true], [false, true, true, true, true]] as const) {
       for (const sdkSource of ['npm', 'github'] as const) {
         const spec = STARTERS[framework];
-        const files = render(framework, { aiTools, layouts, auth, forms, sdkSource });
+        const files = render(framework, { aiTools, layouts, auth, forms, realtime, sdkSource });
         for (const f of files) {
           assert.doesNotMatch(f.content, /expk_[A-Za-z0-9]/, `${framework} ${f.path} holds a key`);
           assert.doesNotMatch(f.content, new RegExp(['eZ', 'Publish'].join(' ')), 'the old product name');
@@ -279,6 +279,42 @@ test('every starter: --auth adds the account page, the sign-in once, social sign
     // --layouts alone: the sign-in without the account parts
     const editOnly = render(framework, { layouts: true }).map((f) => f.content).join('\n');
     assert.doesNotMatch(editOnly, /handleOidc|EXPONENTIAL_OIDC|accountEnv/);
+  }
+});
+
+test('every starter: --realtime adds the stream proxy, the feed and /live, with the sign-in once and no token in the browser', () => {
+  const routes: Record<FullStackFramework, string[]> = {
+    next: ['src/app/api/exp-live/route.ts', 'src/app/live/page.tsx', 'src/exponential/live.ts', 'src/exponential/live-view.tsx'],
+    nuxt: ['server/api/exp-live.ts', 'server/exponential/live.ts', 'app/pages/live.vue', 'app/components/ExpLiveFeed.vue'],
+    sveltekit: ['src/routes/api/exp-live/+server.ts', 'src/routes/live/+page.svelte', 'src/lib/server/live.ts', 'src/lib/LiveFeed.svelte'],
+    astro: ['src/pages/api/exp-live.ts', 'src/pages/live.astro', 'src/exponential/live.ts'],
+  };
+  for (const framework of STARTER_NAMES) {
+    const spec = STARTERS[framework];
+    const plain = render(framework);
+    assert.ok(!plain.some((f) => /exp-live|live-(proxy|feed)/.test(f.path)), `${framework}: nothing of --realtime without it`);
+    assert.ok(!('@exponentialcms/realtime' in pkgOf(plain).dependencies), `${framework}: no realtime without it`);
+    for (const [layouts, auth] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      const files = render(framework, { realtime: true, layouts, auth });
+      for (const path of [...routes[framework], `${spec.layoutsDirs.server}/live-proxy.ts`, `${spec.layoutsDirs.browser}/live-feed.ts`, `${spec.layoutsDirs.server}/editor-auth.ts`]) file(files, path);
+      assert.equal(new Set(files.map((f) => f.path)).size, files.length, `${framework}: every file once`);
+      for (const f of files) assert.doesNotMatch(f.content, /@exp-(if|endif)/, `${framework} ${f.path}`);
+      const pkg = pkgOf(files);
+      assert.ok('@exponentialcms/realtime' in pkg.dependencies && '@exponentialcms/auth' in pkg.dependencies, `${framework}: realtime and the sign-in`);
+      const proxy = file(files, `${spec.layoutsDirs.server}/live-proxy.ts`);
+      assert.match(proxy, /'X-Accel-Buffering': 'no'/);
+      assert.match(proxy, /'Cache-Control': 'no-store'/);
+      assert.match(proxy, /Authorization: `Bearer \$\{session\.tokens\.accessToken\}`/);
+      assert.match(proxy, /query: LIVE_SUBSCRIPTION\.document/, 'the subscription is fixed on the server');
+      const feed = file(files, `${spec.layoutsDirs.browser}/live-feed.ts`);
+      assert.doesNotMatch(feed, /Authorization|accessToken|Bearer/, `${framework}: no token in the browser`);
+      assert.match(feed, /LIVE_ROUTE = '\/api\/exp-live'/);
+      const env = file(files, '.env.example');
+      for (const name of ['APP_URL', 'EXPONENTIAL_OAUTH_CLIENT_ID', 'EXPONENTIAL_OAUTH_CLIENT_SECRET', 'AUTH_SECRET']) {
+        assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
+      }
+      assert.match(file(files, 'README.md'), /## Live events[\s\S]*X-Accel-Buffering: no[\s\S]*output_buffering/);
+    }
   }
 });
 

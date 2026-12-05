@@ -82,6 +82,7 @@ export async function askMissing(partial: Partial<ProjectOptions>, ask: Ask): Pr
   if (fullStack) out.layouts ??= await askChecked(ask, 'Add Exponential Layouts with live edit for signed-in editors? y/n', 'n', yesNo);
   if (fullStack) out.auth ??= await askChecked(ask, 'Add sign-in and an account page (through the site\'s own web form)? y/n', 'n', yesNo);
   if (fullStack) out.forms ??= await askChecked(ask, 'Add the forms of the site\'s pages (feedback and contact forms)? y/n', 'n', yesNo);
+  if (fullStack) out.realtime ??= await askChecked(ask, 'Add live events for signed-in users (the site\'s event stream)? y/n', 'n', yesNo);
   out.install ??= await askChecked(ask, 'Install the dependencies now? y/n', 'y', yesNo);
   return out;
 }

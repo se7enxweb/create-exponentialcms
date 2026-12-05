@@ -52,6 +52,12 @@ jobs:
           # demo answers the definition with 404 and no form is shown, and the whole way runs against the mock only.
           - apps: next-forms nuxt-forms sveltekit-forms astro-forms
             node: 24
+          # --realtime against the live site: the page /live and the refusals of /api/exp-live (no session, another
+          # site, another method). PENDING: the signed-in streams and recipient-only events need the kernel piece for
+          # per-user events on /api/graphql/subscribe (no kernel PR yet); until it is on the kernel's main branch and
+          # on the demo, the streams of two users run against the mock only.
+          - apps: next-realtime nuxt-realtime sveltekit-realtime astro-realtime
+            node: 24
     env:
       EXPONENTIAL_LIVE_URL: ${{ secrets.EXPONENTIAL_LIVE_URL }}
       EXPONENTIAL_LIVE_SITEACCESS: ${{ secrets.EXPONENTIAL_LIVE_SITEACCESS }}

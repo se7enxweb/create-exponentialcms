@@ -45,7 +45,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account|forms|forms-env)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
   nuxt: {
@@ -72,7 +72,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:4321',
-    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account|forms|forms-env)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
 };
@@ -116,16 +116,18 @@ export function renderStarter(o: StarterOptions, aiTools: string): File[] {
   if (o.aiTools) {
     files.push({ path: 'ai/tools.ts', content: aiTools }, { path: 'tsconfig.ai.json', content: TSCONFIG_AI });
   }
-  if (o.layouts || o.auth) overlay(files, sessionFiles(o.framework));
+  if (o.layouts || o.auth || o.realtime) overlay(files, sessionFiles(o.framework));
   if (o.layouts) overlay(files, layoutsFiles(o.framework));
   if (o.auth) overlay(files, authFiles(o.framework));
   if (o.forms) overlay(files, formsFiles(o.framework));
+  if (o.realtime) overlay(files, realtimeFiles(o.framework));
   const flags: Readonly<Record<string, boolean>> = {
     layouts: o.layouts === true,
     auth: o.auth === true,
     forms: o.forms === true,
-    // the sign-in files are there (--layouts or --auth)
-    session: o.layouts === true || o.auth === true,
+    realtime: o.realtime === true,
+    // the sign-in files are there (--layouts, --auth or --realtime)
+    session: o.layouts === true || o.auth === true || o.realtime === true,
   };
   return files.map((f) => ({ path: f.path, content: optionBlocks(f.content, flags, f.path) }));
 }
@@ -213,6 +215,19 @@ function formsFiles(framework: FullStackFramework): File[] {
     { path: `${server}/forms.ts`, content: group('forms-shared', 'forms.ts').replace("from './form-view';", `from '${importPath(server, `${view}/form-view`)}';`) },
     { path: `${view}/form-view.ts`, content: group('forms-shared', 'form-view.ts') },
     ...Object.entries(STARTER_FILES[`forms-${framework}`]).map(([path, content]) => ({ path, content })),
+  ];
+}
+
+/**
+ * The files --realtime adds: the stream proxy in the server directory (the user's token added there), the feed in the
+ * browser directory, then the framework's route, server module and page.
+ */
+function realtimeFiles(framework: FullStackFramework): File[] {
+  const { server, browser } = STARTERS[framework].layoutsDirs;
+  return [
+    { path: `${server}/live-proxy.ts`, content: group('realtime-shared', 'live-proxy.ts') },
+    { path: `${browser}/live-feed.ts`, content: group('realtime-shared', 'live-feed.ts') },
+    ...Object.entries(STARTER_FILES[`realtime-${framework}`]).map(([path, content]) => ({ path, content })),
   ];
 }
 
@@ -304,7 +319,8 @@ function packageJson(o: StarterOptions): string {
       engine = '>=22.23.4';
       break;
   }
-  if (o.layouts || o.auth) dependencies.push(sdk('auth'));
+  if (o.layouts || o.auth || o.realtime) dependencies.push(sdk('auth'));
+  if (o.realtime) dependencies.push(sdk('realtime'));
   if (o.layouts) dependencies.push(sdk('layouts'), sdk('write'), sdk('query'));
   if (o.forms) {
     // the forms route calls the API contract (formsDefinition, formsSubmit) at run time
@@ -374,7 +390,7 @@ ${o.framework === 'nuxt' ? `# Optional: the key that signs the preview cookie (a
 EXPONENTIAL_PREVIEW_SECRET=
 ` : ''}${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
 EXPONENTIAL_SECTION_ID=
-` : ''}${o.layouts || o.auth ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.forms ? FORMS_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
+` : ''}${o.layouts || o.auth || o.realtime ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.forms ? FORMS_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
 # Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
 # (EXPONENTIAL_API_KEY=expk_... npm run codegen). Keep that key out of this file.
 `;
@@ -386,7 +402,7 @@ EXPONENTIAL_URL=${o.url}
 EXPONENTIAL_SITEACCESS=${o.siteaccess}
 EXPONENTIAL_READ_KEY=
 EXPONENTIAL_WEBHOOK_SECRET=
-${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts || o.auth ? `APP_URL=${STARTERS[o.framework].devUrl}
+${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts || o.auth || o.realtime ? `APP_URL=${STARTERS[o.framework].devUrl}
 EXPONENTIAL_OAUTH_CLIENT_ID=
 EXPONENTIAL_OAUTH_CLIENT_SECRET=
 AUTH_SECRET=
@@ -394,7 +410,7 @@ AUTH_SECRET=
 EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
-` : ''}${o.forms ? `${o.layouts || o.auth ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
+` : ''}${o.forms ? `${o.layouts || o.auth || o.realtime ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
 EXPONENTIAL_FORM_CLASSES=
 EXPONENTIAL_HIDDEN_FIELDS=
 FORMS_RATE_LIMIT=
@@ -403,7 +419,7 @@ FORMS_RATE_WINDOW=
 }
 
 function FORMS_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
-  const session = o.layouts || o.auth;
+  const session = o.layouts || o.auth || o.realtime;
   return `
 # --forms: the forms of the site's pages (the API contract's feature set forms; the site needs
 # [ApiOperationSettings] EnabledSetList[]=forms). Until FORMS_SECRET${session ? ' (or AUTH_SECRET)' : ''} and APP_URL are set, no form is
@@ -424,7 +440,9 @@ FORMS_RATE_WINDOW=
 }
 
 function SIGN_IN_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
-  const uses = [o.layouts ? 'the live edit pages (/exp-edit/...)' : '', o.auth ? 'the account page (/account)' : ''].filter(Boolean).join(' and ');
+  const uses = [o.layouts ? 'the live edit pages (/exp-edit/...)' : '', o.auth ? 'the account page (/account)' : '', o.realtime ? 'the live events (/live)' : '']
+    .filter(Boolean)
+    .join(' and ');
   return `
 # The sign-in through the site's web form, for ${uses}. Until all four are set, /auth/* answers 503${o.layouts ? ' (and\n# /exp-edit too)' : ''}; the published pages work without them.${o.framework === 'astro' ? '\n# Astro also reads APP_URL at build time: it is the only host Astro trusts (security.allowedDomains).' : ''}
 # The address of this app as the browser sees it (https; http only on localhost). The site redirects editors back to
@@ -589,6 +607,51 @@ src/lib/server/account.ts           its data (currentUser with the user's token)
 src/exponential/account.ts          its data (currentUser with the user's token), social sign-in, the external OIDC sign-in`,
 };
 
+/** What --realtime adds, for the README. */
+const REALTIME_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/api/exp-live/route.ts      the live events: the site's event stream with the user's token (live-proxy.ts)
+src/app/live/page.tsx               the page of the live events (live-view.tsx in the browser, live-feed.ts)`,
+  nuxt: `server/api/exp-live.ts              the live events: the site's event stream with the user's token (live-proxy.ts)
+app/pages/live.vue                  the page of the live events (ExpLiveFeed.vue in the browser, live-feed.ts)`,
+  sveltekit: `src/routes/api/exp-live/+server.ts  the live events: the site's event stream with the user's token (live-proxy.ts)
+src/routes/live/+page.svelte        the page of the live events (LiveFeed.svelte in the browser, live-feed.ts)`,
+  astro: `src/pages/api/exp-live.ts           the live events: the site's event stream with the user's token (live-proxy.ts)
+src/pages/live.astro                the page of the live events (its script in the browser, live-feed.ts)`,
+};
+
+function realtimeReadme(o: StarterOptions): string {
+  const spec = STARTERS[o.framework];
+  return `## Live events
+
+\`/live\` shows the live events of the signed-in user as they happen. The browser opens this app's \`/api/exp-live\`
+(never the site, and without a token): the route opens the site's \`/api/graphql/subscribe\` with the user's token,
+which it takes from the session cookie on the server, and passes the site's event stream (Server-Sent Events) through
+as it comes (@exponentialcms/realtime reconnects with backoff and resumes with \`Last-Event-ID\`). The browser cannot
+choose the subscription: it is fixed on the server (\`LIVE_SUBSCRIPTION\` in live-proxy.ts). The site sends each user
+only the events that user may read, and a recipient-only event only to its recipient, so one user never sees another
+user's events. Without a session the route answers 401, to another site 403. It uses the sign-in of this app: set
+\`APP_URL\`, \`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\` and \`AUTH_SECRET\` in \`${spec.envFile}\`.
+
+**Unbuffered output.** An event stream only works when nothing between the site and the browser holds it back:
+
+- The answer of \`/api/exp-live\` has \`Content-Type: text/event-stream\`, \`Cache-Control: no-store\` and
+  \`X-Accel-Buffering: no\` (nginx does not buffer it). A proxy or CDN in front of this app must neither buffer nor
+  compress \`text/event-stream\` (Apache: \`mod_deflate\` off for it, \`flushpackets=on\` on a \`ProxyPass\`), and must
+  keep an idle connection open longer than the heartbeat (15 s; nginx \`proxy_read_timeout\`, a CDN's idle timeout).
+- The site behind PHP-FPM: Exponential sends the same headers and flushes each event; PHP's \`output_buffering\` must be
+  off for \`/api/graphql/subscribe\` (it is per directory or in the pool's \`php_admin_value\`), \`zlib.output_compression\`
+  off, and the FPM proxy must not buffer (Apache \`mod_proxy_fcgi\`: \`flushpackets=on\`; nginx \`fastcgi_buffering off\`,
+  which \`X-Accel-Buffering: no\` also switches off). \`request_terminate_timeout\` of the pool must be longer than the
+  stream (graphql.ini \`SubscriptionMaxDuration\`, 280 s by default); each open stream holds an FPM process, so keep
+  \`MaxSubscriptions\` below what the pool's \`pm.max_children\` leaves for pages.
+
+What waits for the kernel: recipient-only events (an event for one user only) need a piece of the site's event
+stream that is not on Exponential's main branch yet; until then the site sends the events every signed-in user may
+read, and the e2e of this starter runs the per-user way against @exponentialcms/mock only.
+
+`;
+}
+
 /** What --forms adds, for the README. */
 const FORMS_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
   next: `src/app/api/exp-form/route.ts      the form route: checks a post and sends it to the site (formsSubmit)
@@ -608,7 +671,7 @@ src/components/ContentView.astro    also: the form of a page and the status of a
 
 function formsReadme(o: StarterOptions): string {
   const spec = STARTERS[o.framework];
-  const session = o.layouts || o.auth;
+  const session = o.layouts || o.auth || o.realtime;
   return `## Forms
 
 A page of a form class (\`feedback_form\`, or the classes in \`EXPONENTIAL_FORM_CLASSES\`) shows its form, read from
@@ -746,7 +809,7 @@ The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.ex
 ## What is where
 
 \`\`\`text
-${LAYOUT[o.framework]}${o.layouts || o.auth ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}${o.forms ? `\n${FORMS_LAYOUT[o.framework]}` : ''}
+${LAYOUT[o.framework]}${o.layouts || o.auth || o.realtime ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}${o.forms ? `\n${FORMS_LAYOUT[o.framework]}` : ''}${o.realtime ? `\n${REALTIME_LAYOUT[o.framework]}` : ''}
 \`\`\`
 
 ## The types of your site (codegen)
@@ -791,7 +854,7 @@ on localhost).
 (\`EXPONENTIAL_PREVIEW_SECRET\`, or derived from the webhook secret): \`/api/page\` bypasses its cache only for a signed
 token, so a made-up cookie gets the cached page and costs no request to the site.
 ` : ''}
-${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}${o.forms ? formsReadme(o) : ''}## Security
+${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}${o.forms ? formsReadme(o) : ''}${o.realtime ? realtimeReadme(o) : ''}## Security
 
 - **Keys stay on the server.** The pages are rendered on the server; the browser talks to this app only, never to
   Exponential with a key. None of the variables has a public prefix, so no build puts one into the browser bundle.

@@ -1,0 +1,46 @@
+---
+// The live events of the signed-in user (--realtime). The page holds nothing of the user: the script below opens
+// /api/exp-live in the browser, which answers only with a session.
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Live events">
+  <main>
+    <h1>Live events</h1>
+    <section class="exp-live" data-exp-live="connecting" aria-live="polite">
+      <p class="exp-live-status">Connection: connecting</p>
+      <ul></ul>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { startLiveFeed } from '../exponential/live-feed';
+
+  const section = document.querySelector<HTMLElement>('.exp-live');
+  if (section) {
+    const status = section.querySelector('.exp-live-status');
+    const list = section.querySelector('ul');
+    startLiveFeed((state) => {
+      section.dataset['expLive'] = state.status;
+      if (status) {
+        if (state.status === 'signed-out') {
+          const link = document.createElement('a');
+          link.href = '/auth/login?returnTo=/live';
+          link.textContent = 'Sign in';
+          status.replaceChildren(link, ' to see your live events.');
+        } else {
+          status.textContent = `Connection: ${state.status}`;
+        }
+      }
+      list?.replaceChildren(
+        ...state.items.map((item) => {
+          const li = document.createElement('li');
+          li.dataset['expLiveEvent'] = item.id;
+          li.textContent = `${item.kind}${item.objectId !== null ? ` (content ${item.objectId})` : ''}`;
+          return li;
+        }),
+      );
+    });
+  }
+</script>

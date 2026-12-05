@@ -83,6 +83,14 @@ posts to `server/api/exp-form.post.ts`, which checks the Origin (`APP_URL`), the
 sends the definition's fields only. Set `APP_URL` and `FORMS_SECRET`; see [options/forms.md](../options/forms.md)
 ([Deutsch](../de/options/forms.md)).
 
+## Live events (--realtime)
+
+With `--realtime`, `/live` shows the live events of the signed-in user. `server/api/exp-live.ts` answers the stream (no method suffix: the proxy answers 405 to anything but GET itself); `app/pages/live.vue` renders `app/components/ExpLiveFeed.vue`, which opens it with `app/exponential/live-feed.ts` after mounting, never on the server. The route adds the user's token from the
+session cookie on the server and passes the site's stream through unbuffered (`X-Accel-Buffering: no`,
+`Cache-Control: no-store`); the browser never holds a token. It uses the sign-in of the app (`APP_URL`,
+`EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
+[options/realtime.md](../options/realtime.md) ([Deutsch](../de/options/realtime.md)), also for proxies and PHP-FPM.
+
 ## Production
 
 ```sh

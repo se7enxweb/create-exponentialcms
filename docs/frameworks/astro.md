@@ -81,6 +81,14 @@ domain (`appSecurity()`), or a same-origin post with only an Origin header would
 `FORMS_SECRET` (declared in astro.config.mjs); see [options/forms.md](../options/forms.md)
 ([Deutsch](../de/options/forms.md)).
 
+## Live events (--realtime)
+
+With `--realtime`, `/live` shows the live events of the signed-in user. `src/pages/api/exp-live.ts` (`prerender = false`) answers the stream; `src/pages/live.astro` is a static page whose script opens it with `src/exponential/live-feed.ts`. The route adds the user's token from the
+session cookie on the server and passes the site's stream through unbuffered (`X-Accel-Buffering: no`,
+`Cache-Control: no-store`); the browser never holds a token. It uses the sign-in of the app (`APP_URL`,
+`EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
+[options/realtime.md](../options/realtime.md) ([Deutsch](../de/options/realtime.md)), also for proxies and PHP-FPM.
+
 ## Production
 
 ```sh

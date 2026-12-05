@@ -2,6 +2,16 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `--realtime` for the full-stack starters: `/live` shows the live events of the signed-in user. The browser
+  opens the app's `/api/exp-live` without a token; the route checks the request (GET only, same site, a session) and
+  opens the site's `/api/graphql/subscribe` with the user's own token from the session cookie and a subscription fixed
+  on the server, and passes the stream through unbuffered (`text/event-stream`, `Cache-Control: no-store`,
+  `X-Accel-Buffering: no`). The sign-in is shared with `--layouts` and `--auth` (added once). `@exponentialcms/realtime`
+  (pinned at cca7cc6) reconnects and resumes with `Last-Event-ID`. The README and the option pages (EN, DE) say how to
+  keep the stream unbuffered behind proxies and PHP-FPM. e2e `realtime-check.mjs` against the mock (pinned at 4929959,
+  recipient-only events): two users, each stream through the proxy, an event for everyone seen by both, a
+  recipient-only event by its recipient only, the refusals, `Last-Event-ID`; CI `*-realtime` for every starter; the
+  live entry checks the page and the refusals and is PENDING the kernel piece for recipient-only events.
 - Added: `--forms` for the full-stack starters: a page of a form class (`feedback_form`, `EXPONENTIAL_FORM_CLASSES`)
   shows its form from the API contract's feature set `forms` (`formsDefinition` of @exponentialcms/api, kernel PR
   se7enxweb/exponential#419), only the fields the site's definition lists (never a field graphql.ini hides, nothing

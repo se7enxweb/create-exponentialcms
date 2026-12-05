@@ -99,6 +99,14 @@ definition's fields only. The per-visitor limit counts the first `X-Forwarded-Fo
 that sets it. Set `APP_URL` and `FORMS_SECRET`; see [options/forms.md](../options/forms.md)
 ([Deutsch](../de/options/forms.md)).
 
+## Live events (--realtime)
+
+With `--realtime`, `/live` shows the live events of the signed-in user. `src/app/api/exp-live/route.ts` (a route handler, `force-dynamic`) answers the stream; `src/app/live/page.tsx` is static and renders the client component `src/exponential/live-view.tsx`, which opens it with `live-feed.ts`. `src/proxy.ts` leaves `/live` out of the preview. The route adds the user's token from the
+session cookie on the server and passes the site's stream through unbuffered (`X-Accel-Buffering: no`,
+`Cache-Control: no-store`); the browser never holds a token. It uses the sign-in of the app (`APP_URL`,
+`EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
+[options/realtime.md](../options/realtime.md) ([Deutsch](../de/options/realtime.md)), also for proxies and PHP-FPM.
+
 ## Production
 
 ```sh

@@ -62,7 +62,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 // The matcher must be a literal: exp_preview is PREVIEW_COOKIE of @exponentialcms/next. Paths left out of the
-// preview: the API and auth routes, /exp-draft, Next.js assets and every file with an extension.
+// preview: the API and auth routes, /account, /live (the pages of --auth and --realtime), /exp-draft, Next.js assets and
+// every file with an extension.
 export const config = {
   matcher: [
     // @exp-if layouts
@@ -73,7 +74,7 @@ export const config = {
     '/account',
     // @exp-endif
     {
-      source: '/((?!api/|auth/|account$|exp-draft(?:/|$)|exp-edit(?:/|$)|_next/|favicon\\.ico|.*\\.[a-z0-9]+$).*)',
+      source: '/((?!api/|auth/|account$|live$|exp-draft(?:/|$)|exp-edit(?:/|$)|_next/|favicon\\.ico|.*\\.[a-z0-9]+$).*)',
       has: [
         { type: 'cookie', key: 'exp_preview' },
         { type: 'cookie', key: '__prerender_bypass' },

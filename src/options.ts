@@ -59,6 +59,11 @@ export interface ProjectOptions {
    * set forms, posted to a route of this app (CSRF token, Origin, limits, honeypot), never a hidden field.
    */
   forms?: boolean;
+  /**
+   * Full-stack starters: the live events of the signed-in user (/live), the site's event stream proxied by a route of
+   * this app that adds the user's token on the server (never in the browser).
+   */
+  realtime?: boolean;
   packageManager: PackageManager;
   sdkSource: SdkSource;
   /** Install the dependencies after writing the files. */
@@ -131,6 +136,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
         'no-auth': { type: 'boolean' },
         forms: { type: 'boolean' },
         'no-forms': { type: 'boolean' },
+        realtime: { type: 'boolean' },
+        'no-realtime': { type: 'boolean' },
         install: { type: 'boolean' },
         'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -181,6 +188,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
   if (auth !== undefined) partial.auth = auth;
   const forms = flag(v.forms, v['no-forms'], 'forms');
   if (forms !== undefined) partial.forms = forms;
+  const realtime = flag(v.realtime, v['no-realtime'], 'realtime');
+  if (realtime !== undefined) partial.realtime = realtime;
   if (v['key-env'] !== undefined && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(v['key-env'])) {
     throw new UsageError(`--key-env takes the NAME of an environment variable (letters, digits, _), not the key: ${JSON.stringify(redact(v['key-env']))}`);
   }
@@ -324,6 +333,8 @@ Options:
   --forms                      next, nuxt, sveltekit, astro: the forms of the site's pages (feedback_form) from
                                the API contract, posted to /api/exp-form (CSRF token, Origin check, limits,
                                honeypot); only the fields the site shows, never a hidden one
+  --realtime                   next, nuxt, sveltekit, astro: the live events of the signed-in user (/live): the
+                               site's event stream through /api/exp-live, the user's token added on the server
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

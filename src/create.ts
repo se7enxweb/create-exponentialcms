@@ -127,7 +127,7 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
     io.err(`create-exponentialcms: the ${framework} starter always has its webhook route (/api/revalidate); --no-webhooks applies to react and vue only\n`);
     return 2;
   }
-  for (const [flag, on] of [['layouts', partial.layouts], ['auth', partial.auth], ['forms', partial.forms]] as const) {
+  for (const [flag, on] of [['layouts', partial.layouts], ['auth', partial.auth], ['forms', partial.forms], ['realtime', partial.realtime]] as const) {
     if (!fullStack && on) {
       io.err(`create-exponentialcms: --${flag} applies to the full-stack starters (next, nuxt, sveltekit, astro), not to ${framework}\n`);
       return 2;
@@ -146,6 +146,7 @@ export async function runCreate(argv: readonly string[], io: CreateIo): Promise<
     layouts: fullStack && (partial.layouts ?? false),
     auth: fullStack && (partial.auth ?? false),
     forms: fullStack && (partial.forms ?? false),
+    realtime: fullStack && (partial.realtime ?? false),
     packageManager: partial.packageManager ?? DEFAULTS.packageManager,
     sdkSource: partial.sdkSource ?? DEFAULTS.sdkSource,
     install: partial.install ?? false,

@@ -19,7 +19,7 @@ jobs:
     # and are checked over HTTP (pages, 404, the signed webhook route, previews). Nuxt 4 and Astro 7 need Node 22.23+.
     # The entries with api: main take @exponentialcms/api from the head of its main branch, so the typed API client
     # (npm run codegen:api) is generated and type-checked from every new version of the reference contract. The
-    # *-layouts entries scaffold with --layouts, *-auth with --auth, *-forms with --forms.
+    # *-layouts entries scaffold with --layouts, *-auth with --auth, *-forms with --forms, *-realtime with --realtime.
     name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})${{ matrix.api && format(', api {0}', matrix.api) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -87,6 +87,17 @@ jobs:
           - apps: sveltekit-forms
             node: 24
           - apps: astro-forms
+            node: 24
+          # --realtime: two users signed in through the mock's form, each with a stream through /api/exp-live
+          # (unbuffered, no token in the browser); an event for everyone reaches both, a recipient-only event only its
+          # recipient; refused without a session, to another site and another method; Last-Event-ID resumes
+          - apps: next-realtime
+            node: 24
+          - apps: nuxt-realtime
+            node: 24
+          - apps: sveltekit-realtime
+            node: 24
+          - apps: astro-realtime
             node: 24
     steps:
       - uses: actions/checkout@v4

@@ -12,7 +12,8 @@ import { URLSearchParams } from 'node:url';
 export function oauthOptions(base) {
   return {
     clients: [{ clientId: 'e2e-app', clientSecret: 'e2e-app-secret-not-a-real-one', redirectUris: [`${base}/auth/callback`] }],
-    users: [{ login: 'editor', password: 'e2e-editor-password', userId: 14 }],
+    // the editor (--layouts) and a second user (--realtime: one user never sees another's events)
+    users: [{ login: 'editor', password: 'e2e-editor-password', userId: 14 }, { login: 'member', password: 'e2e-member-password', userId: 15 }],
     // the site's social sign-in (user2fa/oauth/<provider>) for --auth
     social: { google: 'editor' },
   };
