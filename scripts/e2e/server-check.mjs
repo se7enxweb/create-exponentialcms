@@ -23,6 +23,7 @@ import { parseArgs } from 'node:util';
 import { createMockServer, exampleSite, startMockServer } from '@exponentialcms/mock';
 import { checkLayouts, oauthEnv, oauthOptions } from './layouts-check.mjs';
 import { authEnv, checkAuth, oidcEnv, oidcOptions } from './auth-check.mjs';
+import { checkForms, formsEnv, formsOptions, withForms } from './forms-check.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -34,6 +35,7 @@ const { values, positionals } = parseArgs({
     siteaccess: { type: 'string' },
     layouts: { type: 'boolean' },
     auth: { type: 'boolean' },
+    forms: { type: 'boolean' },
   },
 });
 const live = values.live;
@@ -50,8 +52,9 @@ const mock = live
   ? { url: live, mock: createMockServer({ site: exampleSite() }), close: async () => {} }
   : await startMockServer({
       port: 0,
-      site: exampleSite(),
+      site: values.forms ? withForms(exampleSite()) : exampleSite(),
       keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }],
+      ...(values.forms ? { forms: formsOptions() } : {}),
       ...(values.layouts || values.auth ? { oauth: oauthOptions(base) } : {}),
       ...(values.auth ? { oidc: oidcOptions(base) } : {}),
     });
@@ -76,6 +79,7 @@ const env = {
   ...((values.layouts || values.auth) && !live ? oauthEnv(base) : {}),
   ...(values.auth ? authEnv() : {}),
   ...(values.auth && !live ? oidcEnv(mock.url) : {}),
+  ...(values.forms ? { APP_URL: base, ...formsEnv() } : {}),
 };
 const command = framework === 'next' ? ['npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1']] : ['npm', ['run', 'start']];
 const server = spawn(command[0], command[1], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -161,6 +165,7 @@ try {
     check('preview exit: //evil.example stays on the site', new URL(evilExit.headers.get('location') ?? '/', base).origin === base);
     if (values.layouts) await checkLayouts({ base, mockUrl: mock.url, check, get, graphql, live: true });
     if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: true });
+    if (values.forms) await checkForms({ base, check, get, live: true });
     exitCode = failed === 0 ? 0 : 1;
   } else {
   // pages
@@ -289,6 +294,7 @@ try {
   check('preview exit: //evil.example stays on the site', new URL(evilExit.headers.get('location') ?? '/', base).origin === base);
   if (values.layouts) await checkLayouts({ base, mockUrl: mock.url, check, get, graphql, live: false });
   if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: false, mock: mock.mock });
+  if (values.forms) await checkForms({ base, check, get, live: false, mock: mock.mock, graphql });
   exitCode = failed === 0 ? 0 : 1;
   }
 } catch (error) {

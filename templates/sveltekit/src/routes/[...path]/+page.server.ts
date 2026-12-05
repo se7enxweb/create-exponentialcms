@@ -6,6 +6,10 @@ import { exponentialQuery, previewTokenOf } from '@exponentialcms/sveltekit';
 import { exponential } from '../../lib/exponential/client';
 import { aliasOf, loadPage, PAGE_QUERY } from '../../lib/exponential/content';
 import { toView } from '../../lib/exponential/view';
+// @exp-if forms
+import { formsEnv } from '../../lib/server/forms-env';
+import { formForPage } from '../../lib/server/forms';
+// @exp-endif
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -16,10 +20,24 @@ export const load: PageServerLoad = async (event) => {
   if (token) {
     const loaded = await loadPage(exponential(), alias, token);
     if (!loaded.page) error(404, 'Not found');
-    return { page: toView(loaded.page), draft: loaded.draft, path };
+    return {
+      page: toView(loaded.page),
+      draft: loaded.draft,
+      path,
+      // @exp-if forms
+      form: await formForPage(formsEnv(), loaded.page.classIdentifier, path),
+      // @exp-endif
+    };
   }
   const data = await exponentialQuery(event, exponential(), PAGE_QUERY, { alias, token: '', preview: false });
   if (!data.node) error(404, 'Not found');
   event.setHeaders({ 'Cache-Control': 'public, max-age=0, s-maxage=3600' });
-  return { page: toView(data.node), draft: false, path };
+  return {
+    page: toView(data.node),
+    draft: false,
+    path,
+    // @exp-if forms
+    form: await formForPage(formsEnv(), data.node.classIdentifier, path),
+    // @exp-endif
+  };
 };

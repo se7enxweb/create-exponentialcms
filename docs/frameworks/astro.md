@@ -69,6 +69,18 @@ password reset, two-step sign-in and passkey pages. `src/pages/account.astro` lo
 (`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
 [options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
 
+## Forms (--forms)
+
+With `--forms` a page of a form class (`feedback_form` by default) shows its form from the site's API contract
+(`formsDefinition`): only the fields the site lists, never one graphql.ini hides (the recipient address), and nothing
+when the site says the form is not `apiSubmittable`. `src/components/ContentView.astro` awaits it and shows the status
+of a submission (`Astro.url`). The browser posts to `src/pages/api/exp-form.ts` (Astro's origin check refuses a
+cross-site post first), which checks the Origin (`APP_URL`), the size, the token and the form, and sends the
+definition's fields only. `APP_URL` is read at build time too: astro.config.mjs gives it to Astro as its only allowed
+domain (`appSecurity()`), or a same-origin post with only an Origin header would be refused. Set `APP_URL` and
+`FORMS_SECRET` (declared in astro.config.mjs); see [options/forms.md](../options/forms.md)
+([Deutsch](../de/options/forms.md)).
+
 ## Production
 
 ```sh

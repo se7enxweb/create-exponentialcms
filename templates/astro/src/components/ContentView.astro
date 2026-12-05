@@ -1,6 +1,11 @@
 ---
 // The content of a page: name, image, rich text and the list of children. Rendered on the server only.
 import { pageImage, pathOf, richTextHtml, type Page } from '../exponential/content';
+// @exp-if forms
+import { formStatus } from '../exponential/form-view';
+import { formForPage } from '../exponential/forms';
+import { formsEnv } from '../exponential/forms-env';
+// @exp-endif
 
 interface Props {
   page: Page;
@@ -11,6 +16,12 @@ const { page, draft, path } = Astro.props;
 const image = pageImage(page);
 const intro = richTextHtml(page.intro);
 const body = richTextHtml(page.body ?? page.description);
+// @exp-if forms
+// the form of the page (only on pages of the form classes, only when the site's definition says apiSubmittable, only
+// the fields it lists) and the status of the last submission from the query (fixed messages, never a value)
+const form = await formForPage(formsEnv(), page.classIdentifier, path);
+const status = form ? formStatus(Astro.url.searchParams) : null;
+// @exp-endif
 ---
 <main>
   {draft && <p class="preview">A preview of a draft. <a href={`/api/preview/exit?to=${encodeURIComponent(path)}`}>Leave the preview</a></p>}
@@ -27,4 +38,39 @@ const body = richTextHtml(page.body ?? page.description);
       })}
     </ul>
   )}
+  {/* @exp-if forms */}
+  {form && (
+    <section id="exp-form" class="exp-form" data-exp-form={form.nodeId}>
+      {status && (
+        <div class={`exp-form-status exp-form-${status.state}`} role={status.state === 'sent' ? 'status' : 'alert'} data-exp-form-status={status.state}>
+          <p>{status.message}</p>
+          {status.fields.length > 0 && <ul>{status.fields.map((f) => <li data-exp-field-error={`${f.identifier}:${f.code}`}>{f.identifier}: {f.message}</li>)}</ul>}
+        </div>
+      )}
+      <form method="post" action={form.action}>
+        <input type="hidden" name="exp_token" value={form.token} />
+        <input type="hidden" name="exp_return" value={form.returnTo} />
+        {form.fields.map((f) => (
+          <p>
+            <label for={`exp-form-${f.identifier}`}>{f.label}{f.required ? ' *' : ''}</label>
+            {f.kind === 'textarea' ? (
+              <textarea id={`exp-form-${f.identifier}`} name={f.identifier} required={f.required} />
+            ) : f.kind === 'select' ? (
+              <select id={`exp-form-${f.identifier}`} name={f.identifier} required={f.required}>{f.options.map((o) => <option value={o.value}>{o.label}</option>)}</select>
+            ) : f.inputType === 'checkbox' ? (
+              <input id={`exp-form-${f.identifier}`} type="checkbox" name={f.identifier} value="1" />
+            ) : (
+              <input id={`exp-form-${f.identifier}`} type={f.inputType} name={f.identifier} required={f.required} />
+            )}
+          </p>
+        ))}
+        {/* a honeypot: people never see it, a bot that fills it is answered "sent" and nothing is sent */}
+        <div hidden aria-hidden="true">
+          <label>Website <input type="text" name={form.honeypot} tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  )}
+  {/* @exp-endif */}
 </main>

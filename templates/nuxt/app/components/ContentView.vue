@@ -29,5 +29,8 @@ defineProps<{ page: PageView; draft: boolean; path: string }>();
         <template v-else>{{ child.name }}</template>
       </li>
     </ul>
+    <!-- @exp-if forms -->
+    <ExpForm :class-identifier="page.classIdentifier" :path="path" />
+    <!-- @exp-endif -->
   </main>
 </template>

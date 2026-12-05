@@ -26,4 +26,12 @@ export const variables = defineEnvVars({
   EXPONENTIAL_OIDC_CLIENT_ID: { description: 'The client id registered at the external provider', schema: optional },
   EXPONENTIAL_OIDC_CLIENT_SECRET: { description: 'Its secret (stays on this server); empty for a public client', schema: optional },
   // @exp-endif
+  // @exp-if forms
+  // the forms (--forms)
+  FORMS_SECRET: { description: 'The key of the form tokens: at least 32 random characters; empty: AUTH_SECRET', schema: optional },
+  EXPONENTIAL_FORM_CLASSES: { description: 'The classes whose pages show a form, comma-separated (default feedback_form)', schema: optional },
+  EXPONENTIAL_HIDDEN_FIELDS: { description: 'Fields never shown besides the site\'s own list: <class>/<attribute> or */<attribute>', schema: optional },
+  FORMS_RATE_LIMIT: { description: 'Forms one visitor may send to one form per window (default 5)', schema: optional },
+  FORMS_RATE_WINDOW: { description: 'The window of FORMS_RATE_LIMIT in seconds (default 600)', schema: optional },
+  // @exp-endif
 });

@@ -54,6 +54,11 @@ export interface ProjectOptions {
    * optional external OpenID Connect provider.
    */
   auth?: boolean;
+  /**
+   * Full-stack starters: the forms of the site's pages (feedback and contact forms) through the API contract's feature
+   * set forms, posted to a route of this app (CSRF token, Origin, limits, honeypot), never a hidden field.
+   */
+  forms?: boolean;
   packageManager: PackageManager;
   sdkSource: SdkSource;
   /** Install the dependencies after writing the files. */
@@ -124,6 +129,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
         'no-layouts': { type: 'boolean' },
         auth: { type: 'boolean' },
         'no-auth': { type: 'boolean' },
+        forms: { type: 'boolean' },
+        'no-forms': { type: 'boolean' },
         install: { type: 'boolean' },
         'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -172,6 +179,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
   if (layouts !== undefined) partial.layouts = layouts;
   const auth = flag(v.auth, v['no-auth'], 'auth');
   if (auth !== undefined) partial.auth = auth;
+  const forms = flag(v.forms, v['no-forms'], 'forms');
+  if (forms !== undefined) partial.forms = forms;
   if (v['key-env'] !== undefined && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(v['key-env'])) {
     throw new UsageError(`--key-env takes the NAME of an environment variable (letters, digits, _), not the key: ${JSON.stringify(redact(v['key-env']))}`);
   }
@@ -312,6 +321,9 @@ Options:
   --auth                       next, nuxt, sveltekit, astro: sign-in for everyone through the site's web form
                                (/account, social sign-in through the site, links to the site's register,
                                password reset, two-step sign-in and passkey pages; optional external OIDC)
+  --forms                      next, nuxt, sveltekit, astro: the forms of the site's pages (feedback_form) from
+                               the API contract, posted to /api/exp-form (CSRF token, Origin check, limits,
+                               honeypot); only the fields the site shows, never a hidden one
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

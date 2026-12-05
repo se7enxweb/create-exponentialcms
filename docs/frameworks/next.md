@@ -87,6 +87,18 @@ password reset, two-step sign-in and passkey pages. `src/app/account/page.tsx` r
 (`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
 [options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
 
+## Forms (--forms)
+
+With `--forms` a page of a form class (`feedback_form` by default) shows its form from the site's API contract
+(`formsDefinition`): only the fields the site lists, never one graphql.ini hides (the recipient address), and nothing
+when the site says the form is not `apiSubmittable`. `ExpForm` in `src/exponential/view.tsx` is an async server
+component and is cached with the page (its CSRF token is bound to the form, not to a visitor); `form-status.tsx`, a
+client component, reads the status of a submission from the address. The browser posts to
+`src/app/api/exp-form/route.ts`, which checks the Origin (`APP_URL`), the size, the token and the form, and sends the
+definition's fields only. The per-visitor limit counts the first `X-Forwarded-For` address: run the app behind a proxy
+that sets it. Set `APP_URL` and `FORMS_SECRET`; see [options/forms.md](../options/forms.md)
+([Deutsch](../de/options/forms.md)).
+
 ## Production
 
 ```sh

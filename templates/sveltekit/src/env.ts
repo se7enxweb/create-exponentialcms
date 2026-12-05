@@ -15,4 +15,13 @@ export const variables = defineEnvVars({
   EXPONENTIAL_SITEACCESS: { description: 'The siteaccess to answer in; empty: the host\'s own', schema: optional },
   EXPONENTIAL_READ_KEY: { description: 'A read key of a user who may only read; empty: anonymous reads', schema: optional },
   EXPONENTIAL_WEBHOOK_SECRET: { description: 'The signing secret of the webhook end point', schema: optional },
+  // @exp-if forms
+  // the forms (--forms): APP_URL is the only Origin a form post is taken from
+  APP_URL: { description: 'The address of this app as the browser sees it', schema: optional },
+  FORMS_SECRET: { description: 'The key of the form tokens: at least 32 random characters', schema: optional },
+  EXPONENTIAL_FORM_CLASSES: { description: 'The classes whose pages show a form, comma-separated (default feedback_form)', schema: optional },
+  EXPONENTIAL_HIDDEN_FIELDS: { description: 'Fields never shown besides the site\'s own list: <class>/<attribute> or */<attribute>', schema: optional },
+  FORMS_RATE_LIMIT: { description: 'Forms one visitor may send to one form per window (default 5)', schema: optional },
+  FORMS_RATE_WINDOW: { description: 'The window of FORMS_RATE_LIMIT in seconds (default 600)', schema: optional },
+  // @exp-endif
 });

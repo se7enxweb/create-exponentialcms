@@ -2,6 +2,19 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `--forms` for the full-stack starters: a page of a form class (`feedback_form`, `EXPONENTIAL_FORM_CLASSES`)
+  shows its form from the API contract's feature set `forms` (`formsDefinition` of @exponentialcms/api, kernel PR
+  se7enxweb/exponential#419), only the fields the site's definition lists (never a field graphql.ini hides, nothing
+  when the form is not `apiSubmittable`), with a CSRF token bound to the form and a hidden honeypot. The browser posts
+  to the app's `/api/exp-form` (405, Origin = `APP_URL`, 415, 64 KiB, token, 404, 409), which validates the values
+  (@exponentialcms/forms), sends the definition's fields only with `formsSubmit` (a posted `recipient` is never
+  forwarded), sends repeated values once, limits each visitor, and answers 303 back to the page with codes, never a
+  value; a 422 `unknown_field` of the site (a field it hid after the form was read) is shown as `UNKNOWN_FIELD` of
+  that field. `@exponentialcms/forms` (pinned at fa381b3) is added and `@exponentialcms/api` (re-pinned at dab502b, the
+  fixed contract of #419: 409, 422 `invalid` and `unknown_field`, the full `Problem.code`) becomes a runtime dependency.
+  Astro without `--layouts`/`--auth` gets `appSecurity(APP_URL)` too. EN and DE option pages, guide sections; e2e
+  against the mock (pinned at 0106c3f, option `forms`, which refuses an unoffered field with 422 `unknown_field`) for every starter; the live job checks that no form is shown
+  elsewhere and that the route refuses a post without a token, the rest waits for #419 on the demo site.
 - Updated: the e2e of `--auth` runs the external OpenID Connect sign-in at `/auth/oidc/*` to the end against the mock's
   provider (@exponentialcms/mock 93c4453): discovery, PKCE, nonce, the RS256 id_token through the JWKS, the subject on
   `/account`, a replayed callback and a cross-site sign-out refused; an id_token with a bad signature, another nonce,

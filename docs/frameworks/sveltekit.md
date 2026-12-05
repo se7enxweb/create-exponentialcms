@@ -61,6 +61,17 @@ password reset, two-step sign-in and passkey pages. `src/routes/account/+page.se
 (`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
 [options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
 
+## Forms (--forms)
+
+With `--forms` a page of a form class (`feedback_form` by default) shows its form from the site's API contract
+(`formsDefinition`): only the fields the site lists, never one graphql.ini hides (the recipient address), and nothing
+when the site says the form is not `apiSubmittable`. `src/routes/[...path]/+page.server.ts` loads it,
+`src/lib/ExpForm.svelte` renders it and the status of a submission (`page.url`). The browser posts to
+`src/routes/api/exp-form/+server.ts` (SvelteKit's own CSRF check refuses a cross-site post first), which checks the
+Origin (`APP_URL`), the size, the token and the form, and sends the definition's fields only. Set `APP_URL` and
+`FORMS_SECRET` (declared in `src/env.ts`); see [options/forms.md](../options/forms.md)
+([Deutsch](../de/options/forms.md)).
+
 ## Production
 
 ```sh

@@ -16,7 +16,9 @@
 #                           next, nuxt, sveltekit, astro: the starter with codegen run against the site;
 #                           next-full ...: the same with --ai-tools; next-layouts ...: with --layouts (the layout
 #                           rendered, and against the mock the editor's sign-in, a draft and Publish); next-auth ...:
-#                           with --auth (the account page, social sign-in through the site, sign-in and sign-out).
+#                           with --auth (the account page, social sign-in through the site, sign-in and sign-out);
+#                           next-forms ...: with --forms (the form of a feedback_form page, the refusals of the form
+#                           route, submissions, the honeypot, the per-visitor limit; never a hidden field).
 #                           Nuxt and Astro need Node 22.23 or 24.
 #   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
@@ -30,7 +32,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work="${E2E_WORK:-$root/.e2e}"
 mode=mock
 [ "${1:-}" = --live ] && mode=live
-mock_commit=93c4453551aef91c0236e570b866260dcd2ac5e6
+mock_commit=0106c3f24b3735abfdfab82d66ad05739f3e73a2
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
 mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site
@@ -86,7 +88,7 @@ cat > "$harness/package.json" <<EOF
 { "name": "e2e-harness", "private": true, "type": "module",
   "dependencies": { "@happy-dom/global-registrator": "^21.0.4"$extra } }
 EOF
-/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$root/scripts/e2e/auth-check.mjs" "$harness/"
+/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$root/scripts/e2e/auth-check.mjs" "$root/scripts/e2e/forms-check.mjs" "$harness/"
 if [ ! -d "$harness/node_modules/@happy-dom" ] || [ ! -d "$harness/node_modules/@exponentialcms/mock" ]; then
   (cd "$harness" && npm install --no-audit --no-fund --loglevel=error) || fail "the harness could not be installed"
 fi
@@ -128,7 +130,8 @@ for app in $apps; do
     if [ -n "$E2E_CODEGEN_KEY" ]; then flags+=(--codegen --key-env E2E_CODEGEN_KEY); else flags+=(--no-codegen); fi
     case "$app" in *-full) flags+=(--ai-tools) ;; esac
     case "$app" in *-layouts|*-layouts-*) flags+=(--layouts) ;; esac
-    case "$app" in *-auth) flags+=(--auth) ;; esac
+    case "$app" in *-auth|*-auth-*) flags+=(--auth) ;; esac
+    case "$app" in *-forms) flags+=(--forms) ;; esac
   else
     case "$app" in
       *-full) flags+=(--codegen --key-env E2E_CODEGEN_KEY --webhooks --ai-tools) ;;
@@ -162,7 +165,8 @@ for app in $apps; do
     check=(node server-check.mjs "$dir" --framework "$framework" --port "$port")
     [ "$mode" = live ] && check+=(--live "$url" --siteaccess "$siteaccess")
     case "$app" in *-layouts|*-layouts-*) check+=(--layouts) ;; esac
-    case "$app" in *-auth) check+=(--auth) ;; esac
+    case "$app" in *-auth|*-auth-*) check+=(--auth) ;; esac
+    case "$app" in *-forms) check+=(--forms) ;; esac
     (cd "$harness" && "${check[@]}") || fail "$app: server"
     results+=("$app")
     continue

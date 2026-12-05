@@ -24,7 +24,8 @@ export type SdkPackage =
   | 'api'
   | 'layouts'
   | 'auth'
-  | 'write';
+  | 'write'
+  | 'forms';
 
 /**
  * The pinned commits of `--sdk-source github`: each is a pushed commit of version 1.0.0 on the main branch of
@@ -51,10 +52,11 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   nuxt: 'c15474833668de70ea5eb0d68283cc22886e6dc8',
   sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
   astro: '60e186190ed60a660866cf0448b0d93a335294a1',
-  api: '574721cb9c357451ec87e41810da63e72a4e746b',
+  api: 'dab502be5cbd51d308af67af27b148fe72b28862',
   layouts: '58718e607dd3f32847662eabf599f9e2dba6717c',
   auth: '3e34d1df0551f4b2e4dce892f606f18e80f718d8',
   write: '787a72c77c6c7a9b7e4d83ef50b55deb6be734a1',
+  forms: 'fa381b32089330fcce9ee9bb668df61e2c07db1e',
 };
 
 /** The npm range of every @exponentialcms package (all are on the 1.x line). */

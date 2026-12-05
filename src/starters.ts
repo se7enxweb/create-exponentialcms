@@ -33,7 +33,7 @@ export interface StarterSpec {
   devUrl: string;
   /** The files of the app that run on the server only (the only ones that may read a server variable). */
   serverOnly: RegExp;
-  /** --layouts, --auth: where the server modules (sign-in, write proxy, account) and the browser modules (live edit) go. */
+  /** --layouts, --auth, --forms: where the server modules (sign-in, write proxy, account, forms) and the browser modules (live edit) go. */
   layoutsDirs: { server: string; browser: string };
 }
 
@@ -45,7 +45,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account|forms|forms-env)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
   nuxt: {
@@ -72,7 +72,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:4321',
-    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account|forms|forms-env)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
 };
@@ -119,7 +119,14 @@ export function renderStarter(o: StarterOptions, aiTools: string): File[] {
   if (o.layouts || o.auth) overlay(files, sessionFiles(o.framework));
   if (o.layouts) overlay(files, layoutsFiles(o.framework));
   if (o.auth) overlay(files, authFiles(o.framework));
-  const flags: Readonly<Record<string, boolean>> = { layouts: o.layouts === true, auth: o.auth === true };
+  if (o.forms) overlay(files, formsFiles(o.framework));
+  const flags: Readonly<Record<string, boolean>> = {
+    layouts: o.layouts === true,
+    auth: o.auth === true,
+    forms: o.forms === true,
+    // the sign-in files are there (--layouts or --auth)
+    session: o.layouts === true || o.auth === true,
+  };
   return files.map((f) => ({ path: f.path, content: optionBlocks(f.content, flags, f.path) }));
 }
 
@@ -177,6 +184,35 @@ function authFiles(framework: FullStackFramework): File[] {
   return [
     { path: `${server}/account.ts`, content: group('auth-shared', 'account.ts') },
     ...Object.entries(STARTER_FILES[`auth-${framework}`]).map(([path, content]) => ({ path, content })),
+  ];
+}
+
+/** Where --forms puts form-view.ts (the types and the status of a form, also used in the browser). */
+function formViewDir(framework: FullStackFramework): string {
+  return framework === 'nuxt' ? 'shared/exponential' : STARTERS[framework].layoutsDirs.browser;
+}
+
+/** The relative import path from a file in directory `from` to the module `to` (both relative to the app, `/`). */
+function importPath(from: string, to: string): string {
+  const a = from.split('/').filter(Boolean);
+  const b = to.split('/').filter(Boolean);
+  let common = 0;
+  while (common < a.length && common < b.length - 1 && a[common] === b[common]) common++;
+  const up = a.length - common;
+  return `${up === 0 ? './' : '../'.repeat(up)}${b.slice(common).join('/')}`;
+}
+
+/**
+ * The files --forms adds: the forms module in the server directory (it imports form-view.ts where the framework's
+ * browser code finds it), form-view.ts, then the framework's route, environment and form view.
+ */
+function formsFiles(framework: FullStackFramework): File[] {
+  const { server } = STARTERS[framework].layoutsDirs;
+  const view = formViewDir(framework);
+  return [
+    { path: `${server}/forms.ts`, content: group('forms-shared', 'forms.ts').replace("from './form-view';", `from '${importPath(server, `${view}/form-view`)}';`) },
+    { path: `${view}/form-view.ts`, content: group('forms-shared', 'form-view.ts') },
+    ...Object.entries(STARTER_FILES[`forms-${framework}`]).map(([path, content]) => ({ path, content })),
   ];
 }
 
@@ -270,6 +306,11 @@ function packageJson(o: StarterOptions): string {
   }
   if (o.layouts || o.auth) dependencies.push(sdk('auth'));
   if (o.layouts) dependencies.push(sdk('layouts'), sdk('write'), sdk('query'));
+  if (o.forms) {
+    // the forms route calls the API contract (formsDefinition, formsSubmit) at run time
+    dependencies.push(sdk('forms'), sdk('api'));
+    devDependencies.splice(devDependencies.findIndex(([name]) => name === '@exponentialcms/api'), 1);
+  }
   scripts.push(['codegen', starterCodegenCommand(o)], ['codegen:api', CODEGEN_API_SCRIPT]);
   if (o.aiTools) {
     dependencies.push(sdk('ai-tools'), sdk('query'));
@@ -333,7 +374,7 @@ ${o.framework === 'nuxt' ? `# Optional: the key that signs the preview cookie (a
 EXPONENTIAL_PREVIEW_SECRET=
 ` : ''}${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
 EXPONENTIAL_SECTION_ID=
-` : ''}${o.layouts || o.auth ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
+` : ''}${o.layouts || o.auth ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.forms ? FORMS_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
 # Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
 # (EXPONENTIAL_API_KEY=expk_... npm run codegen). Keep that key out of this file.
 `;
@@ -353,7 +394,33 @@ AUTH_SECRET=
 EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
+` : ''}${o.forms ? `${o.layouts || o.auth ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
+EXPONENTIAL_FORM_CLASSES=
+EXPONENTIAL_HIDDEN_FIELDS=
+FORMS_RATE_LIMIT=
+FORMS_RATE_WINDOW=
 ` : ''}`;
+}
+
+function FORMS_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
+  const session = o.layouts || o.auth;
+  return `
+# --forms: the forms of the site's pages (the API contract's feature set forms; the site needs
+# [ApiOperationSettings] EnabledSetList[]=forms). Until FORMS_SECRET${session ? ' (or AUTH_SECRET)' : ''} and APP_URL are set, no form is
+# shown and /api/exp-form answers 503.${session ? '' : `${o.framework === 'astro' ? '\n# Astro also reads APP_URL at build time: it is the only host Astro trusts (security.allowedDomains).' : ''}
+# The address of this app as the browser sees it: the only Origin a form post is taken from.
+APP_URL=${devUrl}`}
+# The key of the forms' CSRF tokens: random, at least 32 characters (openssl rand -base64 48).${session ? ' Empty: AUTH_SECRET.' : ''}
+FORMS_SECRET=
+# The classes whose pages show their form, comma-separated; default feedback_form.
+EXPONENTIAL_FORM_CLASSES=
+# Fields never shown here, besides those the site hides (graphql.ini HiddenFieldList[]): <class>/<attribute> or
+# */<attribute>, comma-separated. A required one hides the whole form.
+EXPONENTIAL_HIDDEN_FIELDS=
+# Forms one visitor may send to one form per window (default 5), and the window in seconds (default 600).
+FORMS_RATE_LIMIT=
+FORMS_RATE_WINDOW=
+`;
 }
 
 function SIGN_IN_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
@@ -522,6 +589,56 @@ src/lib/server/account.ts           its data (currentUser with the user's token)
 src/exponential/account.ts          its data (currentUser with the user's token), social sign-in, the external OIDC sign-in`,
 };
 
+/** What --forms adds, for the README. */
+const FORMS_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/api/exp-form/route.ts      the form route: checks a post and sends it to the site (formsSubmit)
+src/exponential/forms.ts            the forms: the definition of a page's form, CSRF tokens, the checks of the route
+src/exponential/view.tsx            also: ExpForm, the form of a page (server component); form-status.tsx its status`,
+  nuxt: `server/api/exp-form.post.ts         the form route: checks a post and sends it to the site (formsSubmit)
+server/api/exp-form-definition.get.ts  the form of a page, for ExpForm.vue
+server/exponential/forms.ts         the forms: the definition of a page's form, CSRF tokens, the checks of the route
+app/components/ExpForm.vue          the form of a page and the status of a submission`,
+  sveltekit: `src/routes/api/exp-form/+server.ts  the form route: checks a post and sends it to the site (formsSubmit)
+src/lib/server/forms.ts             the forms: the definition of a page's form, CSRF tokens, the checks of the route
+src/lib/ExpForm.svelte              the form of a page (loaded by +page.server.ts) and the status of a submission`,
+  astro: `src/pages/api/exp-form.ts           the form route: checks a post and sends it to the site (formsSubmit)
+src/exponential/forms.ts            the forms: the definition of a page's form, CSRF tokens, the checks of the route
+src/components/ContentView.astro    also: the form of a page and the status of a submission`,
+};
+
+function formsReadme(o: StarterOptions): string {
+  const spec = STARTERS[o.framework];
+  const session = o.layouts || o.auth;
+  return `## Forms
+
+A page of a form class (\`feedback_form\`, or the classes in \`EXPONENTIAL_FORM_CLASSES\`) shows its form, read from
+the site's API contract (feature set \`forms\`: \`formsDefinition\` of @exponentialcms/api; the site needs
+\`[ApiOperationSettings] EnabledSetList[]=forms\`). Only the fields the site's definition lists are rendered: the
+site leaves out every field graphql.ini hides (\`HiddenFieldList[]\`, \`HiddenDatatypeList[]\`: the recipient
+address of a feedback form), and \`EXPONENTIAL_HIDDEN_FIELDS\` hides more here. A form the site marks as not
+\`apiSubmittable\` (a required field is hidden), or that has a required field this app cannot send, is not shown at
+all; without the feature set no form is shown (fail closed).
+
+The browser posts to \`/api/exp-form\`, never to the site. The route answers 405 to another method, 403 to another
+Origin than \`APP_URL\`, 413 to a body over 64 KiB, 403 to a missing or wrong CSRF token (an HMAC of
+\`FORMS_SECRET\`${session ? ' (or `AUTH_SECRET`)' : ''} over the form's node and content id, so a cached page keeps a valid
+one), 404 to an unknown form and 409 to a form that is not \`apiSubmittable\` any more. Then it checks the values
+(@exponentialcms/forms), sends only the fields of the definition to the site with \`formsSubmit\` (anonymously, as
+the site's own form does: never a key) and sends the browser back to the page with \`?exp_form=sent\`,
+\`invalid&exp_fields=<field>:<CODE>\`, \`limited\` or \`error\`: codes, never a value. A filled honeypot field is
+answered \`sent\` and nothing is sent; the same values sent twice within ten minutes are sent once; each visitor
+may send \`FORMS_RATE_LIMIT\` forms per form in \`FORMS_RATE_WINDOW\` seconds. These limits live in the memory of
+one server process: an app on several instances needs a shared store. Set \`APP_URL\` and \`FORMS_SECRET\` in
+\`${spec.envFile}\`.${o.framework === 'next' ? `
+The per-visitor limit counts the first \`X-Forwarded-For\` address (a Next.js route has no socket address): run the
+app behind a proxy that sets it.` : ''}
+
+What waits for the kernel (se7enxweb/exponential#419, the feature set \`forms\`): until it is on the site's main
+branch, a site answers the definition with 404 and no form is shown.
+
+`;
+}
+
 function authReadme(o: StarterOptions): string {
   const spec = STARTERS[o.framework];
   return `## Sign-in and the account page
@@ -629,7 +746,7 @@ The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.ex
 ## What is where
 
 \`\`\`text
-${LAYOUT[o.framework]}${o.layouts || o.auth ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}
+${LAYOUT[o.framework]}${o.layouts || o.auth ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}${o.forms ? `\n${FORMS_LAYOUT[o.framework]}` : ''}
 \`\`\`
 
 ## The types of your site (codegen)
@@ -674,7 +791,7 @@ on localhost).
 (\`EXPONENTIAL_PREVIEW_SECRET\`, or derived from the webhook secret): \`/api/page\` bypasses its cache only for a signed
 token, so a made-up cookie gets the cached page and costs no request to the site.
 ` : ''}
-${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}## Security
+${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}${o.forms ? formsReadme(o) : ''}## Security
 
 - **Keys stay on the server.** The pages are rendered on the server; the browser talks to this app only, never to
   Exponential with a key. None of the variables has a public prefix, so no build puts one into the browser bundle.

@@ -73,6 +73,16 @@ password reset, two-step sign-in and passkey pages. `app/pages/account.vue` read
 (`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
 [options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
 
+## Forms (--forms)
+
+With `--forms` a page of a form class (`feedback_form` by default) shows its form from the site's API contract
+(`formsDefinition`): only the fields the site lists, never one graphql.ini hides (the recipient address), and nothing
+when the site says the form is not `apiSubmittable`. `app/components/ExpForm.vue` asks
+`server/api/exp-form-definition.get.ts` for it and shows the status of a submission from the address; the browser
+posts to `server/api/exp-form.post.ts`, which checks the Origin (`APP_URL`), the size, the token and the form, and
+sends the definition's fields only. Set `APP_URL` and `FORMS_SECRET`; see [options/forms.md](../options/forms.md)
+([Deutsch](../de/options/forms.md)).
+
 ## Production
 
 ```sh

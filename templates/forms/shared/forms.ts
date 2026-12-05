@@ -24,9 +24,9 @@ import {
   parseFormData,
   submitContractForm,
   validateForm,
-  type FieldKind,
   type FormDefinition,
 } from '@exponentialcms/forms';
+import type { RenderedField, RenderedFieldKind, RenderedForm } from './form-view';
 
 /** The variables the forms read (all server-side; none has a public prefix). */
 export interface FormsEnv {
@@ -53,36 +53,6 @@ export const FORM_BODY_LIMIT = 64 * 1024;
 /** The address the forms post to. */
 export const FORM_ACTION = '/api/exp-form';
 const IDEMPOTENCY_MS = 10 * 60 * 1000;
-
-/** A field as a form view renders it. */
-export interface RenderedField {
-  identifier: string;
-  label: string;
-  kind: FieldKind;
-  required: boolean;
-  /** The type of an input element (text, email, number, checkbox); textarea and select have their own element. */
-  inputType: 'text' | 'email' | 'number' | 'checkbox';
-  options: { value: string; label: string }[];
-}
-
-/** A form as a page renders it: no value, no secret but the CSRF token of this form. */
-export interface RenderedForm {
-  action: string;
-  name: string;
-  nodeId: number;
-  contentId: number;
-  token: string;
-  returnTo: string;
-  fields: RenderedField[];
-  honeypot: string;
-}
-
-/** The status of a submission, from the query of the page it came back to. */
-export interface FormStatus {
-  state: 'sent' | 'invalid' | 'limited' | 'error';
-  message: string;
-  fields: { identifier: string; code: string; message: string }[];
-}
 
 function list(text: string | undefined): string[] {
   return (text ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -150,7 +120,8 @@ async function definitionAt(env: FormsEnv, nodeId: number): Promise<{ form: Form
 const NODE_QUERY = gql<{ node: { location: { id: number } | null } | null }, { alias: string }>`
   query ExpFormNode($alias: String!) { node(urlAlias: $alias) { location { id } } }`;
 
-const INPUT_TYPE: Partial<Record<FieldKind, RenderedField['inputType']>> = { email: 'email', integer: 'number', checkbox: 'checkbox' };
+const INPUT_TYPE: Partial<Record<RenderedFieldKind, RenderedField['inputType']>> = { email: 'email', integer: 'number', checkbox: 'checkbox' };
+const KINDS: ReadonlySet<string> = new Set<RenderedFieldKind>(['text', 'textarea', 'email', 'integer', 'checkbox', 'select']);
 
 /**
  * The form of a page, or null. Only pages of EXPONENTIAL_FORM_CLASSES ask the site (one small query for the node,
@@ -176,6 +147,8 @@ export async function formForPage(env: FormsEnv, classIdentifier: string, path: 
   if (!nodeId) return null;
   const loaded = await definitionAt(env, nodeId);
   if (loaded.status !== 'ok') return null;
+  // the kinds of the contract (formFromContract gives no other); any other: no form (fail closed)
+  if (!loaded.form.fields.every((f) => KINDS.has(f.kind))) return null;
   return {
     action: FORM_ACTION,
     name: loaded.name,
@@ -187,35 +160,12 @@ export async function formForPage(env: FormsEnv, classIdentifier: string, path: 
     fields: loaded.form.fields.map((f) => ({
       identifier: f.identifier,
       label: f.name,
-      kind: f.kind,
+      kind: f.kind as RenderedFieldKind,
       required: f.required,
       inputType: INPUT_TYPE[f.kind] ?? 'text',
       options: f.options.map((o) => ({ value: String(o.id), label: o.name })),
     })),
   };
-}
-
-const MESSAGES: Record<string, string> = {
-  REQUIRED: 'Please fill this in.',
-  INVALID_EMAIL: 'Please enter a valid e-mail address.',
-  NOT_INTEGER: 'Please enter a whole number.',
-  OUT_OF_RANGE: 'The number is out of range.',
-  TOO_LONG: 'The text is too long.',
-  UNKNOWN_OPTION: 'Please choose one of the options.',
-};
-
-/** The status of the page's last submission (?exp_form=...&exp_fields=...), or null. Shows codes, never a value. */
-export function formStatus(search: URLSearchParams): FormStatus | null {
-  const state = search.get('exp_form');
-  if (state === 'sent') return { state, message: 'Thank you, your message was sent.', fields: [] };
-  if (state === 'limited') return { state, message: 'Too many messages from you: please try again later.', fields: [] };
-  if (state === 'error') return { state, message: 'The message could not be sent: please try again later.', fields: [] };
-  if (state !== 'invalid') return null;
-  const fields = list(search.get('exp_fields') ?? '')
-    .map((pair) => /^([a-z0-9_]{1,64}):([A-Z_]{1,32})$/.exec(pair))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => ({ identifier: m[1] ?? '', code: m[2] ?? '', message: MESSAGES[m[2] ?? ''] ?? 'Please check this field.' }));
-  return { state, message: 'Please check the fields marked below.', fields };
 }
 
 // the per-visitor limits and the idempotency keys of this process
@@ -308,7 +258,9 @@ export async function handleFormPost(env: FormsEnv, request: Request, address: s
   const answer = await submitContractForm(api(env), token.nodeId, loaded.form, values);
   let query: string;
   if (answer.ok) query = 'exp_form=sent';
-  else if (answer.code === 'invalid' && answer.fieldErrors.length > 0) query = `exp_form=invalid&exp_fields=${encodeURIComponent(answer.fieldErrors.map((e) => `${e.field}:${e.code}`).join(','))}`;
+  // invalid: the site's datatype checks; unknown_field: a field the site does not offer any more (hidden after the form
+  // was read). Both as codes of the form's own fields, never a value
+  else if ((answer.code === 'invalid' || answer.code === 'unknown_field') && answer.fieldErrors.length > 0) query = `exp_form=invalid&exp_fields=${encodeURIComponent(answer.fieldErrors.map((e) => `${e.field}:${e.code}`).join(','))}`;
   else if (answer.code === 'rate_limited') query = 'exp_form=limited';
   else if (answer.code === 'not_api_submittable') return plain(409, 'This form cannot be sent here: please use the site');
   else query = 'exp_form=error';

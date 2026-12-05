@@ -43,7 +43,7 @@ test('src/generated/starter-files.ts is the files of templates/ (run node script
   const names = ['shared', ...STARTER_NAMES] as const;
   const groups = [
     ...names.map((g) => [g, g] as const),
-    ...(['session', 'layouts', 'auth'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
+    ...(['session', 'layouts', 'auth', 'forms'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
   ];
   for (const [group, dir] of groups) {
     const paths = (await list(join(root, dir))).map((p) => relative(join(root, dir), p).split('\\').join('/')).sort();
@@ -84,10 +84,10 @@ test('every starter: no key and no server variable in code that runs in the brow
   const serverVariable = /EXPONENTIAL_(URL|SITEACCESS|READ_KEY|WEBHOOK_SECRET|SECTION_ID|API_KEY)|process\.env|\$app\/env\/private|\$env\/|astro:env\/server/;
   const publicPrefix = /\b(NEXT_PUBLIC_|NUXT_PUBLIC_|PUBLIC_|VITE_)[A-Z_]*/;
   for (const framework of STARTER_NAMES) {
-    for (const [aiTools, layouts, auth] of [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [false, true, true]] as const) {
+    for (const [aiTools, layouts, auth, forms] of [[false, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, true, false], [false, true, true, false], [false, false, false, true], [false, true, true, true]] as const) {
       for (const sdkSource of ['npm', 'github'] as const) {
         const spec = STARTERS[framework];
-        const files = render(framework, { aiTools, layouts, auth, sdkSource });
+        const files = render(framework, { aiTools, layouts, auth, forms, sdkSource });
         for (const f of files) {
           assert.doesNotMatch(f.content, /expk_[A-Za-z0-9]/, `${framework} ${f.path} holds a key`);
           assert.doesNotMatch(f.content, new RegExp(['eZ', 'Publish'].join(' ')), 'the old product name');
@@ -279,6 +279,60 @@ test('every starter: --auth adds the account page, the sign-in once, social sign
     // --layouts alone: the sign-in without the account parts
     const editOnly = render(framework, { layouts: true }).map((f) => f.content).join('\n');
     assert.doesNotMatch(editOnly, /handleOidc|EXPONENTIAL_OIDC|accountEnv/);
+  }
+});
+
+test('every starter: --forms adds the form route, the form view and the forms module, never a hidden field', () => {
+  const formRoutes: Record<FullStackFramework, string[]> = {
+    next: ['src/app/api/exp-form/route.ts', 'src/exponential/forms-env.ts', 'src/exponential/form-status.tsx'],
+    nuxt: ['server/api/exp-form.post.ts', 'server/api/exp-form-definition.get.ts', 'server/exponential/forms-env.ts', 'app/components/ExpForm.vue'],
+    sveltekit: ['src/routes/api/exp-form/+server.ts', 'src/lib/server/forms-env.ts', 'src/lib/ExpForm.svelte'],
+    astro: ['src/pages/api/exp-form.ts', 'src/exponential/forms-env.ts'],
+  };
+  const viewDir: Record<FullStackFramework, string> = { next: 'src/exponential', nuxt: 'shared/exponential', sveltekit: 'src/lib/exponential', astro: 'src/exponential' };
+  for (const framework of STARTER_NAMES) {
+    const spec = STARTERS[framework];
+    const plain = render(framework);
+    assert.ok(!plain.some((f) => /exp-form|forms/.test(f.path)), `${framework}: nothing of --forms without it`);
+    assert.doesNotMatch(plain.map((f) => f.content).join('\n'), /FORMS_SECRET|formForPage|ExpForm/, `${framework}: no forms code without --forms`);
+    assert.ok('@exponentialcms/api' in pkgOf(plain).devDependencies, `${framework}: api is a devDependency without --forms`);
+    for (const [layouts, auth] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      const files = render(framework, { forms: true, layouts, auth });
+      for (const path of [...formRoutes[framework], `${spec.layoutsDirs.server}/forms.ts`, `${viewDir[framework]}/form-view.ts`]) file(files, path);
+      assert.equal(new Set(files.map((f) => f.path)).size, files.length, `${framework}: every file once`);
+      for (const f of files) assert.doesNotMatch(f.content, /@exp-(if|endif)/, `${framework} ${f.path}`);
+      const pkg = pkgOf(files);
+      assert.ok('@exponentialcms/forms' in pkg.dependencies, `${framework}: forms`);
+      assert.ok('@exponentialcms/api' in pkg.dependencies && !('@exponentialcms/api' in pkg.devDependencies), `${framework}: api at run time`);
+      // forms.ts finds form-view.ts where the framework put it
+      const forms = file(files, `${spec.layoutsDirs.server}/forms.ts`);
+      const target = /^import type \{[^}]+\} from '([^']+)';$/m.exec(forms.split('\n').filter((l) => l.includes('form-view')).join('\n'))?.[1];
+      assert.ok(target, framework);
+      assert.equal(join(spec.layoutsDirs.server, target).split('\\').join('/'), `${viewDir[framework]}/form-view`, framework);
+      // only the definition's fields are sent; the body limit, the token and the Origin are checked
+      assert.match(forms, /parseFormData\(loaded\.form, posted\)/);
+      assert.match(forms, /submitContractForm\(api\(env\), token\.nodeId, loaded\.form, values\)/);
+      assert.match(forms, /FORM_BODY_LIMIT = 64 \* 1024/);
+      assert.match(forms, /timingSafeEqual/);
+      assert.match(forms, /request\.headers\.get\('origin'\) !== new URL\(env\.APP_URL\)\.origin/);
+      const env = file(files, '.env.example');
+      for (const name of ['APP_URL', 'FORMS_SECRET', 'EXPONENTIAL_FORM_CLASSES', 'EXPONENTIAL_HIDDEN_FIELDS', 'FORMS_RATE_LIMIT', 'FORMS_RATE_WINDOW']) {
+        assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
+        assert.equal((file(files, spec.envFile).match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once`);
+      }
+      const joined = files.map((f) => f.content).join('\n');
+      assert.equal(/AUTH_SECRET/.test(file(files, `${spec.layoutsDirs.server}/forms.ts`)), true);
+      if (framework === 'sveltekit' || framework === 'astro') {
+        const formsEnv = file(files, `${spec.layoutsDirs.server}/forms-env.ts`);
+        assert.equal(/AUTH_SECRET/.test(formsEnv), layouts || auth, `${framework}: AUTH_SECRET only with the sign-in`);
+        const config = file(files, framework === 'astro' ? 'astro.config.mjs' : 'src/env.ts');
+        for (const name of ['APP_URL', 'FORMS_SECRET', 'FORMS_RATE_LIMIT']) assert.equal((config.match(new RegExp(`\\b${name}:`, 'g')) ?? []).length, 1, `${framework}: ${name} declared once`);
+      }
+      if (framework === 'astro') assert.match(file(files, 'astro.config.mjs'), /security: appSecurity\(APP_URL\)/);
+      assert.match(joined, /name=\{?["']?exp_token/);
+      const readme = file(files, 'README.md');
+      for (const topic of ['## Forms', '/api/exp-form', 'apiSubmittable', 'HiddenFieldList[]', 'honeypot']) assert.ok(readme.includes(topic), `${framework} README: ${topic}`);
+    }
   }
 });
 

@@ -34,6 +34,14 @@ export default defineConfig({
       EXPONENTIAL_OIDC_CLIENT_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
       EXPONENTIAL_OIDC_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       // @exp-endif
+      // @exp-if forms
+      // the forms (--forms): FORMS_SECRET signs the form tokens (empty: AUTH_SECRET)
+      FORMS_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_FORM_CLASSES: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_HIDDEN_FIELDS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      FORMS_RATE_LIMIT: envField.string({ context: 'server', access: 'secret', optional: true }),
+      FORMS_RATE_WINDOW: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // @exp-endif
     },
   },
 });

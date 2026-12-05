@@ -46,6 +46,12 @@ jobs:
           # section 4) has no kernel PR yet; both run against the mock only until then.
           - apps: next-auth nuxt-auth sveltekit-auth astro-auth
             node: 24
+          # --forms against the live site: no form on a page of another class, GET /api/exp-form 405, a post without a token
+          # refused. PENDING: the form itself, submissions and the refusals of the site need the feature set forms of
+          # the API contract (se7enxweb/exponential#419) on the kernel's main branch and on the demo; until then the
+          # demo answers the definition with 404 and no form is shown, and the whole way runs against the mock only.
+          - apps: next-forms nuxt-forms sveltekit-forms astro-forms
+            node: 24
     env:
       EXPONENTIAL_LIVE_URL: ${{ secrets.EXPONENTIAL_LIVE_URL }}
       EXPONENTIAL_LIVE_SITEACCESS: ${{ secrets.EXPONENTIAL_LIVE_SITEACCESS }}

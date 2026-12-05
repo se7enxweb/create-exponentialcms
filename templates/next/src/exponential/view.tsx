@@ -4,6 +4,12 @@
 import Link from 'next/link';
 import { ExpImage, RichText } from '@exponentialcms/react/server';
 import { IMAGE_ALIAS, pathOf, SRCSET_ALIASES, type Page } from './content';
+// @exp-if forms
+import { Suspense } from 'react';
+import { FormStatusView } from './form-status';
+import { formForPage } from './forms';
+import { formsEnv } from './forms-env';
+// @exp-endif
 
 export function ContentView({ page, draft, path }: { page: Page; draft: boolean; path: string }) {
   const image = page.file ?? page.picture?.file ?? null;
@@ -37,6 +43,62 @@ export function ContentView({ page, draft, path }: { page: Page; draft: boolean;
           })}
         </ul>
       )}
+      {/* @exp-if forms */}
+      <ExpForm page={page} path={path} />
+      {/* @exp-endif */}
     </main>
   );
 }
+// @exp-if forms
+
+/**
+ * The form of a page (--forms), an async server component: only on pages of EXPONENTIAL_FORM_CLASSES and only when the
+ * site's definition says apiSubmittable; only the fields the definition lists. It is cached with the page: the CSRF
+ * token is bound to the form, not to a visitor or a time. The status of a submission is read in the browser.
+ */
+async function ExpForm({ page, path }: { page: Page; path: string }) {
+  const form = await formForPage(formsEnv(), page.classIdentifier, path);
+  if (!form) return null;
+  return (
+    <section id="exp-form" className="exp-form" data-exp-form={form.nodeId}>
+      <Suspense fallback={null}>
+        <FormStatusView />
+      </Suspense>
+      <form method="post" action={form.action}>
+        <input type="hidden" name="exp_token" value={form.token} />
+        <input type="hidden" name="exp_return" value={form.returnTo} />
+        {form.fields.map((f) => (
+          <p key={f.identifier}>
+            <label htmlFor={`exp-form-${f.identifier}`}>
+              {f.label}
+              {f.required ? ' *' : ''}
+            </label>
+            {f.kind === 'textarea' ? (
+              <textarea id={`exp-form-${f.identifier}`} name={f.identifier} required={f.required} />
+            ) : f.kind === 'select' ? (
+              <select id={`exp-form-${f.identifier}`} name={f.identifier} required={f.required}>
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            ) : f.inputType === 'checkbox' ? (
+              <input id={`exp-form-${f.identifier}`} type="checkbox" name={f.identifier} value="1" />
+            ) : (
+              <input id={`exp-form-${f.identifier}`} type={f.inputType} name={f.identifier} required={f.required} />
+            )}
+          </p>
+        ))}
+        {/* a honeypot: people never see it, a bot that fills it is answered "sent" and nothing is sent */}
+        <div hidden aria-hidden="true">
+          <label>
+            Website <input type="text" name={form.honeypot} tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  );
+}
+// @exp-endif
