@@ -16,7 +16,7 @@
 //
 // The limits and idempotency keys live in this process's memory: an app on several instances needs a shared store.
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { createFormsApi } from '@exponentialcms/api';
+import { createFormsApi } from '@exponentialcms/api/forms';
 import { createClient, anonymous, apiKey, gql } from '@exponentialcms/client';
 import {
   HONEYPOT_FIELD,
@@ -41,7 +41,7 @@ export interface FormsEnv {
   AUTH_SECRET?: string | undefined;
   /** The classes whose pages may show a form, comma-separated (default feedback_form). */
   EXPONENTIAL_FORM_CLASSES?: string | undefined;
-  /** Fields never shown here besides the site's own list: <class>/<attribute> or */<attribute>, comma-separated. */
+  /** Fields never shown here besides the site's own list: <class>/<attribute>, or an asterisk and /<attribute> for every class; comma-separated. */
   EXPONENTIAL_HIDDEN_FIELDS?: string | undefined;
   /** Forms one visitor may send to one form per window (default 5) and the window in seconds (default 600). */
   FORMS_RATE_LIMIT?: string | undefined;
@@ -162,7 +162,7 @@ export async function formForPage(env: FormsEnv, classIdentifier: string, path: 
       label: f.name,
       kind: f.kind as RenderedFieldKind,
       required: f.required,
-      inputType: INPUT_TYPE[f.kind] ?? 'text',
+      inputType: INPUT_TYPE[f.kind as RenderedFieldKind] ?? 'text',
       options: f.options.map((o) => ({ value: String(o.id), label: o.name })),
     })),
   };
@@ -194,10 +194,10 @@ function back(returnTo: string, query: string): Response {
   return new Response(null, { status: 303, headers: { Location: `${returnTo}?${query}#exp-form`, 'Cache-Control': 'no-store' } });
 }
 
-async function readBody(request: Request): Promise<Uint8Array | 'too_large'> {
+async function readBody(request: Request): Promise<ArrayBuffer | 'too_large'> {
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (declared > FORM_BODY_LIMIT) return 'too_large';
-  if (!request.body) return new Uint8Array();
+  if (!request.body) return new ArrayBuffer(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -217,7 +217,7 @@ async function readBody(request: Request): Promise<Uint8Array | 'too_large'> {
     out.set(c, at);
     at += c.byteLength;
   }
-  return out;
+  return out.buffer;
 }
 
 /**

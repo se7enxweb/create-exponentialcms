@@ -13,7 +13,7 @@
   that field. `@exponentialcms/forms` (pinned at fa381b3) is added and `@exponentialcms/api` (re-pinned at dab502b, the
   fixed contract of #419: 409, 422 `invalid` and `unknown_field`, the full `Problem.code`) becomes a runtime dependency.
   Astro without `--layouts`/`--auth` gets `appSecurity(APP_URL)` too. EN and DE option pages, guide sections; e2e
-  against the mock (pinned at 0106c3f, option `forms`, which refuses an unoffered field with 422 `unknown_field`) for every starter; the live job checks that no form is shown
+  against the mock (pinned at f8337e9, option `forms`, which refuses an unoffered field with 422 `unknown_field`; `mock.forms.refuseNext` makes the site refuse a field the page shows, so the code reaches the page end to end) for every starter; the live job checks that no form is shown
   elsewhere and that the route refuses a post without a token, the rest waits for #419 on the demo site.
 - Updated: the e2e of `--auth` runs the external OpenID Connect sign-in at `/auth/oidc/*` to the end against the mock's
   provider (@exponentialcms/mock 93c4453): discovery, PKCE, nonce, the RS256 id_token through the JWKS, the subject on

@@ -49,7 +49,7 @@ const MESSAGES: Record<string, string> = {
  * The status of the page's last submission (?exp_form=...&exp_fields=<field>:<CODE>,...), or null. It shows codes and
  * fixed messages, never a value.
  */
-export function formStatus(search: URLSearchParams): FormStatus | null {
+export function formStatus(search: { get(name: string): string | null }): FormStatus | null {
   const state = search.get('exp_form');
   if (state === 'sent') return { state, message: 'Thank you, your message was sent.', fields: [] };
   if (state === 'limited') return { state, message: 'Too many messages from you: please try again later.', fields: [] };

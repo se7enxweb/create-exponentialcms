@@ -2,7 +2,8 @@
 // feedback_form page (the fields of the site's definition only, never the hidden recipient, a CSRF token, a hidden
 // honeypot), no form on other pages, the refusals of /api/exp-form (405, cross-site 403, no or a wrong token 403, too
 // large 413, an unknown form 404, a form that is not apiSubmittable any more 409), a submission stored by the site, an
-// invalid e-mail address answered with its code and nothing stored, a filled honeypot answered "sent" with nothing
+// invalid e-mail address answered with its code and nothing stored, a field the site refuses (422 unknown_field)
+// answered with the field's code and no value, a filled honeypot answered "sent" with nothing
 // stored, a recipient value posted by a visitor never forwarded to the site, the same values twice sent once, and the
 // per-visitor limit. A live run checks that a page without a form shows none and that the route refuses a post
 // without a token (the feature set forms needs se7enxweb/exponential#419 on the site).
@@ -128,6 +129,17 @@ export async function checkForms({ base, check, get, live, mock, graphql }) {
   check('forms: an invalid e-mail 303 with its code', invalid.status === 303 && invalid.location === `/contact?exp_form=invalid&exp_fields=${encodeURIComponent('email:INVALID_EMAIL')}#exp-form`, invalid.location);
   check('forms: an invalid post is not stored', stored() === before + 1);
   check('forms: the code, never the value, in the address', !invalid.location.includes('not-an-address'));
+  // a field the site stopped offering after the app read the form: 422 unknown_field of the site, shown as the
+  // field's code (mock.forms.refuseNext refuses it for the next submission only)
+  mock.forms.refuseNext.push('email');
+  const gone = await post({ ...valid, message: 'A field the site does not offer any more.' });
+  counted++;
+  check('forms: a field the site refuses (422 unknown_field) 303 with its code', gone.status === 303 && gone.location === `/contact?exp_form=invalid&exp_fields=${encodeURIComponent('email:UNKNOWN_FIELD')}#exp-form`, `${gone.status} ${gone.location}`);
+  check('forms: unknown_field: no value in the address', !gone.location.includes('ada@example.com') && !gone.location.includes('does%20not%20offer'));
+  check('forms: unknown_field: nothing stored', stored() === before + 1 && mock.forms.refuseNext.length === 0);
+  const goneStatus = await get(`/contact?exp_form=invalid&exp_fields=${encodeURIComponent('email:UNKNOWN_FIELD')}`);
+  if (!goneStatus.text.includes('data-exp-form-status')) check('forms: unknown_field: the status is read in the browser', goneStatus.status === 200 && /data-exp-form=/.test(goneStatus.text));
+  else check('forms: unknown_field: the field\'s code shown', /data-exp-field-error="email:UNKNOWN_FIELD"/.test(goneStatus.text) && !/ada@example\.com/.test(goneStatus.text));
   const bot = await post({ ...valid, message: 'Buy now.', exp_hp_website: 'https://spam.example' });
   counted++;
   check('forms: a filled honeypot answered "sent"', sent(bot), bot.location);
