@@ -30,7 +30,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work="${E2E_WORK:-$root/.e2e}"
 mode=mock
 [ "${1:-}" = --live ] && mode=live
-mock_commit=3a9fc549ad6a185782e652addbaf02ff0283eb9b
+mock_commit=93c4453551aef91c0236e570b866260dcd2ac5e6
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
 mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site

@@ -2,6 +2,15 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: the e2e of `--auth` runs the external OpenID Connect sign-in at `/auth/oidc/*` to the end against the mock's
+  provider (@exponentialcms/mock 93c4453): discovery, PKCE, nonce, the RS256 id_token through the JWKS, the subject on
+  `/account`, a replayed callback and a cross-site sign-out refused; an id_token with a bad signature, another nonce,
+  audience or issuer, or an expired one is each refused (400, no session). The live job checks the 503 unconfigured.
+- Updated: the e2e's forged-preview checks of Next.js and Nuxt assert exactly the requests a forged cookie could cause
+  (one carrying the token or the made-up value, a preview read, a read of the page) and name any other request of the
+  moment. The one CI failure (1 request) was not the cookie's: the "site down" check left a retry of the client's
+  backoff under way, which reached the site later. That check now waits until the site has been quiet, and the real
+  preview proves the detector recognizes a preview read.
 - Added: `--auth` for the full-stack starters: sign-in for everyone through the site's web form, an `/account` page
   (who is signed in, from `currentUser` with the person's own token on the server), social sign-in through the site's
   `user2fa/oauth/<provider>` page (`EXPONENTIAL_SOCIAL_PROVIDERS`), links to the site's registration, password reset,

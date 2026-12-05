@@ -22,7 +22,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createMockServer, exampleSite, startMockServer } from '@exponentialcms/mock';
 import { checkLayouts, oauthEnv, oauthOptions } from './layouts-check.mjs';
-import { authEnv, checkAuth } from './auth-check.mjs';
+import { authEnv, checkAuth, oidcEnv, oidcOptions } from './auth-check.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -53,6 +53,7 @@ const mock = live
       site: exampleSite(),
       keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }],
       ...(values.layouts || values.auth ? { oauth: oauthOptions(base) } : {}),
+      ...(values.auth ? { oidc: oidcOptions(base) } : {}),
     });
 
 // The production server, as `npm start` would run it, with the variables of .env.example set to the mock
@@ -74,6 +75,7 @@ const env = {
   ORIGIN: base,
   ...((values.layouts || values.auth) && !live ? oauthEnv(base) : {}),
   ...(values.auth ? authEnv() : {}),
+  ...(values.auth && !live ? oidcEnv(mock.url) : {}),
 };
 const command = framework === 'next' ? ['npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1']] : ['npm', ['run', 'start']];
 const server = spawn(command[0], command[1], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -103,6 +105,29 @@ async function graphql(query, variables = {}) {
 }
 const cookieOf = (headers) => (headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
 const isPrivate = (headers) => /private/.test(headers.get('cache-control') ?? '') && /no-store/.test(headers.get('cache-control') ?? '');
+// The requests the site received after a mark (the log keeps the last 1000, so it is followed by its last record, not
+// by its length), and a wait until the site has had no request for `quietMs`: a page that failed may still have a
+// retry of the client under way (backoff with jitter) after its answer was sent.
+const mark = () => mock.mock.requests.at(-1);
+const requestsSince = (last) => mock.mock.requests.slice(last === undefined ? 0 : mock.mock.requests.indexOf(last) + 1);
+async function quiet(quietMs = 1000, maxMs = 10_000) {
+  const until = Date.now() + maxMs;
+  let last = mark();
+  let since = Date.now();
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 100));
+    if (mark() !== last) {
+      last = mark();
+      since = Date.now();
+    } else if (Date.now() - since >= quietMs) return;
+  }
+}
+// A request a preview cookie can cause: one that carries a token value, asks for a preview or reads the page.
+const previewRead = (x, values) => {
+  const text = `${x.body} ${JSON.stringify(x.variables ?? {})} ${x.headers.cookie ?? ''} ${x.headers.authorization ?? ''} ${x.url}`;
+  return values.some((v) => text.includes(v)) || /"preview":true/.test(text) || text.includes('news/hello-world') || /\bpreview\s*\(/.test(x.query ?? '');
+};
+const describe = (r) => `${r.method} ${r.path} ${r.operationName ?? ''} ${JSON.stringify(r.variables ?? {}).slice(0, 80)}`;
 const tagHeaders = ['cache-tag', 'surrogate-key', 'x-exponential-cache-tags', 'edge-cache-tag', 'netlify-cache-tag'];
 
 let exitCode = 1;
@@ -178,6 +203,8 @@ try {
   mock.mock.faults.serverError({ times: Infinity, endpoint: 'graphql' });
   const failing = await get('/media/harbour');
   mock.mock.faults.clear();
+  // the client's retries of the failed reads end within its backoff; later checks count requests to the site
+  await quiet();
   if (framework === 'nuxt') check('site down: 502', failing.status === 502, String(failing.status));
   else check('site down: a 5xx, not 404', failing.status >= 500, String(failing.status));
   if (framework === 'astro') {
@@ -224,7 +251,10 @@ try {
   check('preview: an unknown token is refused', refused.status === 401 || refused.status === 400, String(refused.status));
   check('preview: a refused token sets no cookie', !(refused.headers.getSetCookie?.() ?? []).some((c) => c.startsWith('exp_preview=')));
   const cookie = cookieOf(enter.headers);
+  const beforePreview = mark();
   const preview = await get('/news/hello-world', { Cookie: cookie });
+  // the test of the forged previews below recognizes such a read: the real preview makes one
+  check('preview page: read from the site with the token', requestsSince(beforePreview).some((x) => previewRead(x, [token])));
   check('preview page: 200', preview.status === 200, String(preview.status));
   check('preview page: the draft', preview.text.includes('Hello draft'));
   check('preview page: private, no-store', isPrivate(preview.headers), preview.headers.get('cache-control') ?? '');
@@ -233,15 +263,22 @@ try {
   check('published page: no draft without the cookie', published.status === 200 && !published.text.includes('Hello draft') && published.text.includes('Hello world'));
   if (framework === 'next' || framework === 'nuxt') {
     // the token alone (no Next.js draft mode, no signature of this server), and a made-up cookie: the cached page,
-    // and not one request to the site
-    for (const [label, forged] of [['the token alone', `exp_preview=${token}`], ['a made-up cookie', `exp_preview=forged-token; exp_preview_sig=${'0'.repeat(64)}; __prerender_bypass=forged`]]) {
-      const before = mock.mock.requests.length;
+    // and no request to the site that the cookie could have caused: none that carries the token or the made-up
+    // value, asks for a preview, or reads the page. Any other request in the same moment (a retry still under way
+    // elsewhere) is not the cookie's and is named in the result.
+    await quiet();
+    for (const [label, forged, value] of [['the token alone', `exp_preview=${token}`, token], ['a made-up cookie', `exp_preview=forged-token; exp_preview_sig=${'0'.repeat(64)}; __prerender_bypass=forged`, 'forged-token']]) {
+      const before = mark();
       const r = await get('/news/hello-world', { Cookie: forged });
+      await quiet(300, 3000);
+      const seen = requestsSince(before);
+      const caused = seen.filter((x) => previewRead(x, [value, token, 'forged']));
       // Next.js: a made-up draft-mode cookie reaches /exp-draft, which answers 404 (draft mode is not on) without a request
       const published = r.status === 200 && r.text.includes('Hello world') && !isPrivate(r.headers);
       const refused = framework === 'next' && label === 'a made-up cookie' && r.status === 404;
       check(`forged preview (${label}): ${refused ? '404, not the draft' : 'the cached published page'}`, (published || refused) && !r.text.includes('Hello draft'), `${r.status} ${r.headers.get('cache-control') ?? ''}`);
-      check(`forged preview (${label}): no request to the site`, mock.mock.requests.length === before, `${mock.mock.requests.length - before} requests`);
+      const others = seen.filter((x) => !caused.includes(x));
+      check(`forged preview (${label}): no request to the site`, caused.length === 0, `${caused.length} caused${caused.length ? `: ${caused.map(describe).join('; ')}` : ''}${others.length ? `; ${others.length} not the cookie's: ${others.map(describe).join('; ')}` : ''}`);
     }
   }
   const exit = await get('/api/preview/exit?to=%2Fnews%2Fhello-world', { Cookie: cookie });
@@ -251,7 +288,7 @@ try {
   const evilExit = await get('/api/preview/exit?to=%2F%2Fevil.example');
   check('preview exit: //evil.example stays on the site', new URL(evilExit.headers.get('location') ?? '/', base).origin === base);
   if (values.layouts) await checkLayouts({ base, mockUrl: mock.url, check, get, graphql, live: false });
-  if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: false });
+  if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: false, mock: mock.mock });
   exitCode = failed === 0 ? 0 : 1;
   }
 } catch (error) {

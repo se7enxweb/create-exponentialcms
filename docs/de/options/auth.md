@@ -83,7 +83,13 @@ Site endet auf ihrer Abmeldeseite).
 
 Der End-to-End-Test läuft gegen `@exponentialcms/mock`: die Kontoseite abgemeldet (die Links der Site, die
 Schaltflächen der Anbieter, kein Passwortfeld), die soziale Anmeldung über die Seite `user2fa/oauth/<key>` der Site (des Mocks)
-mit PKCE und angemeldet zurück zu `/account`, `/auth/oidc` mit 503 ohne Einstellungen, die Anmeldung über das Formular des Mocks zurück zu `/account`, die
-Person aus `currentUser` und die Abmeldung (fremder Ursprung abgelehnt, nur `Origin` geht durch). Der Live-Job prüft
-die abgemeldete Kontoseite; der angemeldete Weg dort wartet auf eine für die Test-App registrierte Anwendung auf der
-Demo-Site.
+mit PKCE und angemeldet zurück zu `/account`, die Anmeldung über das Formular des Mocks zurück zu `/account`, die
+Person aus `currentUser` und die Abmeldung (fremder Ursprung abgelehnt, nur `Origin` geht durch). Die externe Anmeldung
+läuft bis zum Ende gegen den OpenID-Connect-Anbieter des Mocks (Issuer `<mock>/oidc`): Discovery, Scope `openid` mit
+PKCE S256, eine Nonce und ein State, das RS256-`id_token` über das JWKS des Anbieters geprüft, das Subjekt auf
+`/account`, kein Token in der Seite, ein wiederholter Callback abgelehnt und die Abmeldung beim Anbieter (fremder
+Ursprung abgelehnt). Ein `id_token` mit falscher Signatur (ein Schlüssel, den das JWKS nicht veröffentlicht), anderer
+Nonce, anderer Audience, anderem Issuer oder abgelaufen wird jeweils abgelehnt: der Callback antwortet 400, setzt keine
+Sitzung, und `/account` bleibt abgemeldet. Der Live-Job prüft die abgemeldete Kontoseite und die 503 von
+`/auth/oidc/*` ohne `EXPONENTIAL_OIDC_*`; der angemeldete Weg dort wartet auf eine für die Test-App registrierte
+Anwendung auf der Demo-Site.

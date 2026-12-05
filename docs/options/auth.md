@@ -79,7 +79,13 @@ providers (`idp_hint`), registration that ends signed in (`prompt=create`), and 
 come from the environment, and sign-out ends the app's session (the site's own session ends on its sign-out page).
 
 The end-to-end test runs against `@exponentialcms/mock`: the account page signed out (the site's links, the social
-buttons, no password field), social sign-in through the site's `user2fa/oauth/<key>` page (the mock's) with PKCE and back to `/account` signed in, `/auth/oidc` answering
-503 unconfigured, the sign-in through the mock's login form back to `/account`, the user from `currentUser`, and the
-sign-out (cross-site refused, Origin-only passes). The live job checks the signed-out account page; the signed-in way
-there waits for an application registered for the test app on the demo site.
+buttons, no password field), social sign-in through the site's `user2fa/oauth/<key>` page (the mock's) with PKCE and
+back to `/account` signed in, the sign-in through the mock's login form back to `/account`, the user from
+`currentUser`, and the sign-out (cross-site refused, Origin-only passes). The external sign-in runs to the end against
+the mock's OpenID Connect provider (issuer `<mock>/oidc`): discovery, scope `openid` with PKCE S256, a nonce and a
+state, the RS256 id_token checked through the provider's JWKS, the subject on `/account`, no token in the page, a
+replayed callback refused, and the provider's sign-out (cross-site refused). An id_token with a bad signature (a key
+the JWKS does not publish), another nonce, another audience, another issuer, or one that has expired is each refused:
+the callback answers 400, sets no session, and `/account` stays signed out. The live job checks the signed-out account
+page and the 503 of `/auth/oidc/*` without `EXPONENTIAL_OIDC_*`; the signed-in way there waits for an application
+registered for the test app on the demo site.
