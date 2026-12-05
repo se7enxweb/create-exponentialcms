@@ -57,7 +57,8 @@ bleiben in einem verschlüsselten HttpOnly-Cookie auf dem Server; die Routen sin
 | `AUTH_SECRET` | der Schlüssel des Sitzungs-Cookies: mindestens 32 zufällige Zeichen (`openssl rand -base64 48`) |
 
 Solange nicht alle vier gesetzt sind, antworten `/auth/*` und `/exp-edit` mit 503; die veröffentlichten Seiten
-funktionieren ohne sie.
+funktionieren ohne sie. Astro liest `APP_URL` auch beim Build (sein vertrauenswürdiger Host,
+`security.allowedDomains`): setzen Sie die Variable vor `npm run build`.
 
 ## Sicherheit
 

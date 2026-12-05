@@ -53,7 +53,8 @@ and `/auth/session`.
 | `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` | the registered application |
 | `AUTH_SECRET` | the key of the session cookie: at least 32 random characters (`openssl rand -base64 48`) |
 
-Until all four are set, `/auth/*` and `/exp-edit` answer 503; the published pages work without them.
+Until all four are set, `/auth/*` and `/exp-edit` answer 503; the published pages work without them. Astro also
+reads `APP_URL` at build time (its trusted host, `security.allowedDomains`): set it before `npm run build`.
 
 ## Security
 

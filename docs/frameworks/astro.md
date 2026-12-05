@@ -54,7 +54,11 @@ opens `/exp-edit/<path>`: the `<exp-live-edit>` overlay saves edits as drafts wi
 Publish button publishes. The sign-in goes through the site's web form (two-step sign-in stays there); the tokens stay
 in an encrypted cookie on the server, and the edit page writes through the app's `/api/exp-edit` proxy. `src/middleware.ts` sends visitors of `/exp-edit` who are not signed in to `/auth/login`; the edit page's script updates the other copies of an edited field (Astro renders no component in the browser).
 Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
-[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
+[options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)). `APP_URL` must also be set when
+`npm run build` runs: astro.config.mjs passes it to `appSecurity()` of @exponentialcms/astro, which makes it Astro's
+only `security.allowedDomains` entry. Without it, Astro's Node adapter takes every request for
+`http://localhost:<port>`, and its origin check refuses a same-origin POST that sends only an `Origin` header (a
+browser form passes, because it also sends `Sec-Fetch-Site`).
 
 ## Production
 

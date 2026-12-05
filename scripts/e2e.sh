@@ -151,10 +151,12 @@ for app in $apps; do
     api_client "$app" "$dir" "$content_dir" api
     step "$app: typecheck"
     (cd "$dir" && npm run typecheck) || fail "$app: typecheck"
-    step "$app: build"
-    (cd "$dir" && EXPONENTIAL_URL="$url" EXPONENTIAL_SITEACCESS="$siteaccess" NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NUXT_TELEMETRY_DISABLED=1 npm run build) || fail "$app: build"
+    # the port of the production server is chosen now: APP_URL is part of the build (Astro's allowedDomains)
+    port=$((4300 + RANDOM % 500))
+    step "$app: build (APP_URL http://127.0.0.1:$port)"
+    (cd "$dir" && APP_URL="http://127.0.0.1:$port" EXPONENTIAL_URL="$url" EXPONENTIAL_SITEACCESS="$siteaccess" NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NUXT_TELEMETRY_DISABLED=1 npm run build) || fail "$app: build"
     step "$app: production server"
-    check=(node server-check.mjs "$dir" --framework "$framework")
+    check=(node server-check.mjs "$dir" --framework "$framework" --port "$port")
     [ "$mode" = live ] && check+=(--live "$url" --siteaccess "$siteaccess")
     case "$app" in *-layouts) check+=(--layouts) ;; esac
     (cd "$harness" && "${check[@]}") || fail "$app: server"

@@ -2,6 +2,10 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: the Astro starter of `--layouts` gives Astro its `APP_URL` as `security.allowedDomains` (`appSecurity()` of
+  @exponentialcms/astro), read at build time. Before, Astro's Node adapter took every request for
+  `http://localhost:<port>`, and its origin check refused a same-origin sign-out POST that carried only an Origin
+  header. The e2e posts Origin-only again and checks that a cross-site POST is refused.
 - Added: `--layouts` for the full-stack starters: a page's Exponential Layouts (zones and blocks, linked zones, a block
   registry with title, text, manual lists and a two-column container), cached with `exp-layout-<id>` tags; live edit
   at `/exp-edit/<path>` for signed-in editors (drafts without a reload, a separate Publish button, private,

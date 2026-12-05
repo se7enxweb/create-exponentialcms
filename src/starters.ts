@@ -454,7 +454,10 @@ the site's, never this app's, and no password or one-time code passes through it
 (Setup, oAuth admin) with \`APP_URL/auth/callback\` as its end point, and set \`APP_URL\`,
 \`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\` and \`AUTH_SECRET\` (\`openssl rand -base64 48\`) in
 \`${spec.envFile}\`. Until then \`/auth/*\` and \`/exp-edit\` answer 503. Sign in at \`/auth/login?returnTo=/exp-edit\`,
-sign out with the button on the edit page (a POST to \`/auth/logout\`).
+sign out with the button on the edit page (a POST to \`/auth/logout\`).${o.framework === 'astro' ? `
+\`APP_URL\` is also read by \`npm run build\`: astro.config.mjs gives Astro exactly that address as
+\`security.allowedDomains\` (\`appSecurity()\` of @exponentialcms/astro). Without it Astro takes every request for
+\`http://localhost:<port>\` and its origin check refuses a same-origin POST that carries only an Origin header.` : ''}
 
 The editor's tokens stay in an encrypted HttpOnly cookie on this server. The edit page writes through
 \`/api/exp-edit\`, a proxy of this app that adds the editor's token on the server: it takes requests of this app's

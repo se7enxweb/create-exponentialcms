@@ -50,7 +50,7 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   next: 'a4818340d4a6745e1effbda5cbbd147669cf87c3',
   nuxt: 'c15474833668de70ea5eb0d68283cc22886e6dc8',
   sveltekit: 'a592e4393a26ed75d98f56053000ab23067b3faf',
-  astro: '9e20da879b1d81fb8ef955eab81f18475e94359c',
+  astro: '60e186190ed60a660866cf0448b0d93a335294a1',
   api: '574721cb9c357451ec87e41810da63e72a4e746b',
   layouts: '58718e607dd3f32847662eabf599f9e2dba6717c',
   auth: '3e34d1df0551f4b2e4dce892f606f18e80f718d8',

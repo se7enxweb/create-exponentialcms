@@ -131,17 +131,19 @@ export async function checkLayouts({ base, mockUrl, check, get, graphql, live })
   const after = await graphql(byId, { id: node.id });
   check('publish: public after Publish', published?.status !== undefined && after.content.title === 'Hello live edit', `${JSON.stringify(published)} ${after.content.title}`);
 
-  // sign out: the session is gone
-  // as the sign-out form of the edit page sends it
-  const logout = await fetch(`${base}/auth/logout`, {
-    method: 'POST',
-    redirect: 'manual',
-    headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/x-www-form-urlencoded', Cookie: jar.header() },
-    body: '',
-  });
+  // sign out. First the refusals: Astro, SvelteKit and the BFF refuse a POST from another origin, with or without
+  // Fetch Metadata, and the session survives them
+  for (const headers of [{ Origin: 'https://evil.example' }, { Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' }]) {
+    const refused = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { ...headers, Cookie: jar.header() } });
+    check(`sign-out: a cross-site POST is refused (${Object.keys(headers).join(', ')})`, refused.status === 403, String(refused.status));
+  }
+  const kept = await get('/exp-edit', { Cookie: jar.header() });
+  check('sign-out: the session survives the refused POSTs', kept.status === 200, String(kept.status));
+  // then a same-origin POST that carries only Origin (no Sec-Fetch-Site, no body: a script, an older browser)
+  const logout = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { Origin: base, Cookie: jar.header() } });
   const logoutText = logout.status >= 400 ? (await logout.text()).slice(0, 120) : '';
   jar.take(logout.headers);
   const again = await get('/exp-edit', { Cookie: jar.header() });
   const cleared = (logout.headers.getSetCookie?.() ?? []).map((c) => c.split(';').slice(0, 2).join(';').replace(/=[^;]{12,}/, '=<value>'));
-  check('sign-out: /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, `${again.status}; logout ${logout.status} ${logout.headers.get('location') ?? ''} ${JSON.stringify(cleared)} ${logoutText}`);
+  check('sign-out: an Origin-only same-origin POST signs out; /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, `${again.status}; logout ${logout.status} ${logout.headers.get('location') ?? ''} ${JSON.stringify(cleared)} ${logoutText}`);
 }
