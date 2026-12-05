@@ -135,5 +135,6 @@ export async function checkLayouts({ base, mockUrl, check, get, graphql, live })
   const logout = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { Origin: base, Cookie: jar.header() } });
   jar.take(logout.headers);
   const again = await get('/exp-edit', { Cookie: jar.header() });
-  check('sign-out: /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, String(again.status));
+  const cleared = (logout.headers.getSetCookie?.() ?? []).map((c) => c.split(';').slice(0, 2).join(';').replace(/=[^;]{12,}/, '=<value>'));
+  check('sign-out: /exp-edit asks for the sign-in again', again.status >= 300 && again.status < 400, `${again.status}; logout ${logout.status} ${logout.headers.get('location') ?? ''} ${JSON.stringify(cleared)}`);
 }
