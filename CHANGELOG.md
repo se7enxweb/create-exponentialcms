@@ -2,6 +2,19 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `--commerce` for the full-stack starters: a product page (`EXPONENTIAL_PRODUCT_CLASSES`) shows its list price
+  and an "Add to basket" form, `/basket` the basket (private) and the checkout. The anonymous basket's token stays in a
+  store on the server; the browser holds only an id in `__Host-exp_basket` (HttpOnly, Secure, SameSite=Lax). The
+  routes `/api/exp-basket` and `/api/exp-checkout` take POST only, from `APP_URL` only, a form body of at most 16 KiB,
+  only the fields of the forms (never a price, a total or a customer group) and a CSRF token (bound to the product on
+  a cached product page, else to the browser's basket cookie), and answer 303. Checkout answers 303 to the payment
+  provider's hosted page (an https address of `EXPONENTIAL_PAYMENT_HOSTS`); the app never takes card data. A signed-in
+  business customer gets the price list of the company the site knows for the session's user. The sign-in is shared
+  with `--layouts`, `--auth` and `--realtime` (added once). `@exponentialcms/commerce` pinned at a7eac59. e2e
+  `commerce-check.mjs` against the mock's option `shop`; CI `*-commerce` for every starter; the live entry checks the
+  refusals and is PENDING the kernel shop (se7enxweb/exponential#420, #422; B2B without a kernel PR).
+- Updated: `@exponentialcms/forms` pinned at 113c19b (its doc comments import `createFormsApi` from
+  `@exponentialcms/api/forms`).
 - Updated: `--realtime` points at the kernel PR that brings recipient-only events, se7enxweb/exponential#441
   (`headless-notifications-stream`; a kind declared with `'recipient' => true`, the first `notification.created`).
   `EXPONENTIAL_LIVE_NOTIFICATIONS=true` adds that kind (fields `id`, `type`, `source`, `reference`) to the fixed

@@ -25,6 +25,7 @@ import { checkLayouts, oauthEnv, oauthOptions } from './layouts-check.mjs';
 import { authEnv, checkAuth, oidcEnv, oidcOptions } from './auth-check.mjs';
 import { checkForms, formsEnv, formsOptions, withForms } from './forms-check.mjs';
 import { checkRealtime } from './realtime-check.mjs';
+import { checkCommerce, commerceEnv, shopOptions, withCommerce } from './commerce-check.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -38,6 +39,7 @@ const { values, positionals } = parseArgs({
     auth: { type: 'boolean' },
     forms: { type: 'boolean' },
     realtime: { type: 'boolean' },
+    commerce: { type: 'boolean' },
   },
 });
 const live = values.live;
@@ -54,10 +56,11 @@ const mock = live
   ? { url: live, mock: createMockServer({ site: exampleSite() }), close: async () => {} }
   : await startMockServer({
       port: 0,
-      site: values.forms ? withForms(exampleSite()) : exampleSite(),
+      site: ((site) => (values.commerce ? withCommerce(site) : site))(values.forms ? withForms(exampleSite()) : exampleSite()),
       keys: [{ key: writer, scopes: ['graphql:read', 'graphql:write'] }],
       ...(values.forms ? { forms: formsOptions() } : {}),
-      ...(values.layouts || values.auth || values.realtime ? { oauth: oauthOptions(base) } : {}),
+      ...(values.commerce ? { shop: shopOptions() } : {}),
+      ...(values.layouts || values.auth || values.realtime || values.commerce ? { oauth: oauthOptions(base) } : {}),
       ...(values.auth ? { oidc: oidcOptions(base) } : {}),
     });
 
@@ -78,12 +81,13 @@ const env = {
   ASTRO_TELEMETRY_DISABLED: '1',
   // adapter-node: the address the app is reached at (its CSRF check compares Origin with it)
   ORIGIN: base,
-  ...((values.layouts || values.auth || values.realtime) && !live ? oauthEnv(base) : {}),
+  ...((values.layouts || values.auth || values.realtime || values.commerce) && !live ? oauthEnv(base) : {}),
   ...(values.auth ? authEnv() : {}),
   ...(values.auth && !live ? oidcEnv(mock.url) : {}),
   ...(values.forms ? { APP_URL: base, ...formsEnv() } : {}),
   // the mock has the kind notification.created of se7enxweb/exponential#441; a live site gets it with that PR
   ...(values.realtime && !live ? { EXPONENTIAL_LIVE_NOTIFICATIONS: 'true' } : {}),
+  ...(values.commerce ? { APP_URL: base, ...commerceEnv() } : {}),
 };
 const command = framework === 'next' ? ['npm', ['run', 'start', '--', '-p', String(port), '-H', '127.0.0.1']] : ['npm', ['run', 'start']];
 const server = spawn(command[0], command[1], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -171,6 +175,7 @@ try {
     if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: true });
     if (values.forms) await checkForms({ base, check, get, live: true });
     if (values.realtime) await checkRealtime({ base, check, get, live: true });
+    if (values.commerce) await checkCommerce({ base, check, get, live: true });
     exitCode = failed === 0 ? 0 : 1;
   } else {
   // pages
@@ -301,6 +306,7 @@ try {
   if (values.auth) await checkAuth({ base, mockUrl: mock.url, check, get, live: false, mock: mock.mock });
   if (values.forms) await checkForms({ base, check, get, live: false, mock: mock.mock, graphql });
   if (values.realtime) await checkRealtime({ base, check, get, live: false, mock: mock.mock });
+  if (values.commerce) await checkCommerce({ base, check, get, live: false, mock: mock.mock });
   exitCode = failed === 0 ? 0 : 1;
   }
 } catch (error) {

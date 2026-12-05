@@ -10,6 +10,9 @@
 // - the live edit pages /exp-edit/..., for signed-in editors only (anyone else goes to /auth/login first). /exp-edit
 //   is a reserved path of this app.
 // @exp-endif
+// @exp-if commerce
+// - /basket: the basket page, whose session cookies are refreshed here before it renders; private, no-store.
+// @exp-endif
 // - exponentialHandle(): the purge tags of every query of a page's load, written once as Cache-Tag on the page;
 //   previews private, no-store. Pages of a session are private, no-store.
 import { exponentialHandle, exponentialHandleFetch, type HandleEventLike, type ResolveLike } from '@exponentialcms/sveltekit';
@@ -21,6 +24,9 @@ import { auth } from './lib/server/session';
 // @exp-if auth
 import { accountCookies, handleOidc } from './lib/server/account';
 import { accountEnv, optionalAuth } from './lib/server/session';
+// @exp-endif
+// @exp-if commerce
+import { optionalAuth as optionalSession } from './lib/server/session';
 // @exp-endif
 
 function privateResponse(response: Response, setCookie: readonly string[]): Response {
@@ -46,6 +52,13 @@ export async function handle<E extends HandleEventLike>({ event, resolve }: { ev
   // @exp-if auth
   if (path === '/account') {
     const cookies = await accountCookies(event.request, optionalAuth(), accountEnv());
+    return privateResponse(await resolve(event), cookies);
+  }
+  // @exp-endif
+  // @exp-if commerce
+  if (path === '/basket') {
+    const session = optionalSession();
+    const cookies = session ? (await session.getSession(event.request)).setCookie : [];
     return privateResponse(await resolve(event), cookies);
   }
   // @exp-endif

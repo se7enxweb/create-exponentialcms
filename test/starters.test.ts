@@ -43,7 +43,7 @@ test('src/generated/starter-files.ts is the files of templates/ (run node script
   const names = ['shared', ...STARTER_NAMES] as const;
   const groups = [
     ...names.map((g) => [g, g] as const),
-    ...(['session', 'layouts', 'auth', 'forms', 'realtime'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
+    ...(['session', 'layouts', 'auth', 'forms', 'realtime', 'commerce'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
   ];
   for (const [group, dir] of groups) {
     const paths = (await list(join(root, dir))).map((p) => relative(join(root, dir), p).split('\\').join('/')).sort();
@@ -84,10 +84,10 @@ test('every starter: no key and no server variable in code that runs in the brow
   const serverVariable = /EXPONENTIAL_(URL|SITEACCESS|READ_KEY|WEBHOOK_SECRET|SECTION_ID|API_KEY)|process\.env|\$app\/env\/private|\$env\/|astro:env\/server/;
   const publicPrefix = /\b(NEXT_PUBLIC_|NUXT_PUBLIC_|PUBLIC_|VITE_)[A-Z_]*/;
   for (const framework of STARTER_NAMES) {
-    for (const [aiTools, layouts, auth, forms, realtime] of [[false, false, false, false, false], [true, false, false, false, false], [false, true, false, false, false], [false, false, true, false, false], [false, true, true, false, false], [false, false, false, true, false], [false, true, true, true, false], [false, false, false, false, true], [false, true, true, true, true]] as const) {
+    for (const [aiTools, layouts, auth, forms, realtime, commerce] of [[false, false, false, false, false, false], [true, false, false, false, false, false], [false, true, false, false, false, false], [false, false, true, false, false, false], [false, true, true, false, false, false], [false, false, false, true, false, false], [false, true, true, true, false, false], [false, false, false, false, true, false], [false, true, true, true, true, false], [false, false, false, false, false, true], [false, true, true, true, true, true]] as const) {
       for (const sdkSource of ['npm', 'github'] as const) {
         const spec = STARTERS[framework];
-        const files = render(framework, { aiTools, layouts, auth, forms, realtime, sdkSource });
+        const files = render(framework, { aiTools, layouts, auth, forms, realtime, commerce, sdkSource });
         for (const f of files) {
           assert.doesNotMatch(f.content, /expk_[A-Za-z0-9]/, `${framework} ${f.path} holds a key`);
           assert.doesNotMatch(f.content, new RegExp(['eZ', 'Publish'].join(' ')), 'the old product name');
@@ -320,6 +320,58 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
       assert.match(file(files, 'README.md'), /se7enxweb\/exponential#441/);
       assert.match(file(files, 'README.md'), /## Live events[\s\S]*X-Accel-Buffering: no[\s\S]*output_buffering/);
     }
+  }
+});
+
+test('every starter: --commerce adds the basket and checkout routes, the price view and /basket, with the sign-in once; the basket token never in the browser, no card field', () => {
+  const routes: Record<FullStackFramework, string[]> = {
+    next: ['src/app/api/exp-basket/route.ts', 'src/app/api/exp-checkout/route.ts', 'src/app/basket/page.tsx', 'src/exponential/commerce-env.ts', 'src/exponential/price-view.tsx'],
+    nuxt: ['server/api/exp-basket.ts', 'server/api/exp-checkout.ts', 'server/api/exp-price.get.ts', 'server/api/exp-basket-view.get.ts', 'server/exponential/commerce-env.ts', 'app/components/ExpPrice.vue', 'app/pages/basket.vue'],
+    sveltekit: ['src/routes/api/exp-basket/+server.ts', 'src/routes/api/exp-checkout/+server.ts', 'src/routes/basket/+page.server.ts', 'src/routes/basket/+page.svelte', 'src/lib/server/commerce-env.ts', 'src/lib/ExpPrice.svelte'],
+    astro: ['src/pages/api/exp-basket.ts', 'src/pages/api/exp-checkout.ts', 'src/pages/basket.astro', 'src/exponential/commerce-env.ts'],
+  };
+  const viewDir: Record<FullStackFramework, string> = { next: 'src/exponential', nuxt: 'shared/exponential', sveltekit: 'src/lib/exponential', astro: 'src/exponential' };
+  for (const framework of STARTER_NAMES) {
+    const spec = STARTERS[framework];
+    const plain = render(framework);
+    assert.ok(!plain.some((f) => /basket|commerce|exp-price|ExpPrice|price-view/.test(f.path)), `${framework}: nothing of --commerce without it`);
+    assert.doesNotMatch(plain.map((f) => f.content).join('\n'), /COMMERCE_SECRET|priceForPage|ExpPrice|basketPageCookies/, `${framework}: no shop code without --commerce`);
+    assert.ok(!('@exponentialcms/commerce' in pkgOf(plain).dependencies), `${framework}: no commerce without it`);
+    for (const [layouts, auth, forms] of [[false, false, false], [true, false, false], [false, true, true], [true, true, true]] as const) {
+      const files = render(framework, { commerce: true, layouts, auth, forms });
+      for (const path of [...routes[framework], `${spec.layoutsDirs.server}/commerce.ts`, `${viewDir[framework]}/commerce-view.ts`, `${spec.layoutsDirs.server}/editor-auth.ts`]) file(files, path);
+      assert.equal(new Set(files.map((f) => f.path)).size, files.length, `${framework}: every file once`);
+      for (const f of files) assert.doesNotMatch(f.content, /@exp-(if|endif)/, `${framework} ${f.path}`);
+      const pkg = pkgOf(files);
+      assert.ok('@exponentialcms/commerce' in pkg.dependencies && '@exponentialcms/auth' in pkg.dependencies, `${framework}: commerce and the sign-in`);
+      const shop = file(files, `${spec.layoutsDirs.server}/commerce.ts`);
+      assert.match(shop, /export const BASKET_COOKIE = '__Host-exp_basket';/);
+      assert.match(shop, /HttpOnly; Secure; SameSite=Lax/, 'the basket cookie: HttpOnly, Secure, SameSite');
+      assert.match(shop, /memoryBasketStore\(/, 'the token is kept on the server');
+      assert.match(shop, /globalThis as typeof globalThis/, 'one store for the routes and the pages');
+      assert.match(shop, /BASKET_BODY_LIMIT = 16 \* 1024/);
+      assert.match(shop, /request\.headers\.get\('origin'\) !== new URL\(env\.APP_URL\)\.origin/, 'Origin = APP_URL');
+      assert.match(shop, /if \(request\.method !== 'POST'\) return plain\(405/);
+      assert.match(shop, /if \(!allowed\.includes\(name\)/, 'only the named fields: no price, no customer group from a request');
+      assert.match(shop, /status: 303, headers/, 'checkout answers 303 to the hosted page');
+      assert.match(shop, new RegExp(`from '${(framework === 'nuxt' ? '../../shared/exponential' : framework === 'sveltekit' ? '../exponential' : '.').replace(/\./g, '\\.')}/commerce-view';`));
+      // the browser side: the views and pages hold no token, no server variable and no card field
+      for (const f of files.filter((x) => /commerce-view|price-view|ExpPrice|basket\.(vue|astro)|basket\/(page\.tsx|\+page\.svelte)|ContentView|view\.tsx|\+page\.svelte/.test(x.path))) {
+        assert.doesNotMatch(codeOf(f.content), /store\.get|createBasket|accessToken|COMMERCE_SECRET/, `${framework} ${f.path}`);
+        assert.doesNotMatch(f.content, /name="(card|cc|cvc|cvv|pan|cardnumber)|autoComplete="cc-|autocomplete="cc-/i, `${framework} ${f.path}: a card field`);
+      }
+      const env = file(files, '.env.example');
+      for (const name of ['APP_URL', 'AUTH_SECRET', 'COMMERCE_SECRET', 'EXPONENTIAL_PRODUCT_CLASSES', 'EXPONENTIAL_PAYMENT_HOSTS', 'COMMERCE_LOCALE']) {
+        assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
+        assert.match(file(files, spec.envFile), new RegExp(`^${name}=`, 'm'), `${framework}: ${name} in ${spec.envFile}`);
+      }
+      assert.match(file(files, 'README.md'), /## Shop[\s\S]*__Host-exp_basket[\s\S]*never shows, takes or stores card data[\s\S]*se7enxweb\/exponential#420/);
+    }
+  }
+  // the session flag: the sign-in files come with --commerce alone
+  for (const framework of STARTER_NAMES) {
+    const files = render(framework, { commerce: true });
+    assert.ok(files.some((f) => /editor-auth\.ts$/.test(f.path)), `${framework}: the sign-in with --commerce`);
   }
 });
 

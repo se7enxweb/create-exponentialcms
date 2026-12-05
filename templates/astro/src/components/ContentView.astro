@@ -1,6 +1,10 @@
 ---
 // The content of a page: name, image, rich text and the list of children. Rendered on the server only.
 import { pageImage, pathOf, richTextHtml, type Page } from '../exponential/content';
+// @exp-if commerce
+import { priceForPage } from '../exponential/commerce';
+import { commerceEnv } from '../exponential/commerce-env';
+// @exp-endif
 // @exp-if forms
 import { formStatus } from '../exponential/form-view';
 import { formForPage } from '../exponential/forms';
@@ -16,6 +20,10 @@ const { page, draft, path } = Astro.props;
 const image = pageImage(page);
 const intro = richTextHtml(page.intro);
 const body = richTextHtml(page.body ?? page.description);
+// @exp-if commerce
+// the list price of a product page (anonymous) and its "add to basket" form, whose token is bound to the product
+const product = await priceForPage(commerceEnv(), page.classIdentifier, page.id);
+// @exp-endif
 // @exp-if forms
 // the form of the page (only on pages of the form classes, only when the site's definition says apiSubmittable, only
 // the fields it lists) and the status of the last submission from the query (fixed messages, never a value)
@@ -38,6 +46,21 @@ const status = form ? formStatus(Astro.url.searchParams) : null;
       })}
     </ul>
   )}
+  {/* @exp-if commerce */}
+  {product && (
+    <section class="exp-price" data-exp-product={product.contentId} data-exp-price-gross={product.price.grossAmount}>
+      <p><strong>{product.price.gross}</strong> <small>incl. {product.price.vatPercent} % VAT ({product.price.net} net)</small></p>
+      <form method="post" action={product.action}>
+        <input type="hidden" name="exp_token" value={product.token} />
+        <input type="hidden" name="exp_action" value="add" />
+        <input type="hidden" name="content_id" value={product.contentId} />
+        <label>Quantity <input type="number" name="quantity" min="1" max="999" value="1" /></label>
+        <button type="submit">Add to basket</button>
+      </form>
+      <p><small><a href={product.returnTo}>Basket</a>. Business customers see their own prices there.</small></p>
+    </section>
+  )}
+  {/* @exp-endif */}
   {/* @exp-if forms */}
   {form && (
     <section id="exp-form" class="exp-form" data-exp-form={form.nodeId}>

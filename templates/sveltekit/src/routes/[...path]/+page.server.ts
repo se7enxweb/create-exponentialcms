@@ -6,6 +6,10 @@ import { exponentialQuery, previewTokenOf } from '@exponentialcms/sveltekit';
 import { exponential } from '../../lib/exponential/client';
 import { aliasOf, loadPage, PAGE_QUERY } from '../../lib/exponential/content';
 import { toView } from '../../lib/exponential/view';
+// @exp-if commerce
+import { commerceEnv } from '../../lib/server/commerce-env';
+import { priceForPage } from '../../lib/server/commerce';
+// @exp-endif
 // @exp-if forms
 import { formsEnv } from '../../lib/server/forms-env';
 import { formForPage } from '../../lib/server/forms';
@@ -24,6 +28,9 @@ export const load: PageServerLoad = async (event) => {
       page: toView(loaded.page),
       draft: loaded.draft,
       path,
+      // @exp-if commerce
+      product: await priceForPage(commerceEnv(), loaded.page.classIdentifier, loaded.page.id),
+      // @exp-endif
       // @exp-if forms
       form: await formForPage(formsEnv(), loaded.page.classIdentifier, path),
       // @exp-endif
@@ -36,6 +43,9 @@ export const load: PageServerLoad = async (event) => {
     page: toView(data.node),
     draft: false,
     path,
+    // @exp-if commerce
+    product: await priceForPage(commerceEnv(), data.node.classIdentifier, data.node.id),
+    // @exp-endif
     // @exp-if forms
     form: await formForPage(formsEnv(), data.node.classIdentifier, path),
     // @exp-endif

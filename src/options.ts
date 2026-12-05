@@ -64,6 +64,12 @@ export interface ProjectOptions {
    * this app that adds the user's token on the server (never in the browser).
    */
   realtime?: boolean;
+  /**
+   * Full-stack starters: the shop (prices, a basket, checkout to the payment provider's hosted page) through the shop
+   * API of @exponentialcms/commerce; the basket token stays on the server, prices and customer groups come from the
+   * site and the session, never from a request.
+   */
+  commerce?: boolean;
   packageManager: PackageManager;
   sdkSource: SdkSource;
   /** Install the dependencies after writing the files. */
@@ -138,6 +144,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
         'no-forms': { type: 'boolean' },
         realtime: { type: 'boolean' },
         'no-realtime': { type: 'boolean' },
+        commerce: { type: 'boolean' },
+        'no-commerce': { type: 'boolean' },
         install: { type: 'boolean' },
         'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -190,6 +198,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
   if (forms !== undefined) partial.forms = forms;
   const realtime = flag(v.realtime, v['no-realtime'], 'realtime');
   if (realtime !== undefined) partial.realtime = realtime;
+  const commerce = flag(v.commerce, v['no-commerce'], 'commerce');
+  if (commerce !== undefined) partial.commerce = commerce;
   if (v['key-env'] !== undefined && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(v['key-env'])) {
     throw new UsageError(`--key-env takes the NAME of an environment variable (letters, digits, _), not the key: ${JSON.stringify(redact(v['key-env']))}`);
   }
@@ -335,6 +345,9 @@ Options:
                                honeypot); only the fields the site shows, never a hidden one
   --realtime                   next, nuxt, sveltekit, astro: the live events of the signed-in user (/live): the
                                site's event stream through /api/exp-live, the user's token added on the server
+  --commerce                   next, nuxt, sveltekit, astro: prices on product pages, a basket (/basket; its
+                               token stays on the server) and checkout to the payment provider's hosted page;
+                               business prices from the signed-in user's company, never from a request
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

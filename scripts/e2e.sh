@@ -20,7 +20,10 @@
 #                           next-forms ...: with --forms (the form of a feedback_form page, the refusals of the form
 #                           route, submissions, the honeypot, the per-visitor limit; never a hidden field);
 #                           next-realtime ...: with --realtime (the live events of two signed-in users through
-#                           /api/exp-live: unbuffered, refused without a session, one user's events never another's).
+#                           /api/exp-live: unbuffered, refused without a session, one user's events never another's);
+#                           next-commerce ...: with --commerce (prices, an anonymous basket whose token stays on the
+#                           server, checkout 303 to the hosted payment page, two companies with two B2B prices, the
+#                           refusals of the basket and checkout routes).
 #                           Nuxt and Astro need Node 22.23 or 24.
 #   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
@@ -90,7 +93,7 @@ cat > "$harness/package.json" <<EOF
 { "name": "e2e-harness", "private": true, "type": "module",
   "dependencies": { "@happy-dom/global-registrator": "^21.0.4"$extra } }
 EOF
-/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$root/scripts/e2e/auth-check.mjs" "$root/scripts/e2e/forms-check.mjs" "$root/scripts/e2e/realtime-check.mjs" "$harness/"
+/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$root/scripts/e2e/auth-check.mjs" "$root/scripts/e2e/forms-check.mjs" "$root/scripts/e2e/realtime-check.mjs" "$root/scripts/e2e/commerce-check.mjs" "$harness/"
 if [ ! -d "$harness/node_modules/@happy-dom" ] || [ ! -d "$harness/node_modules/@exponentialcms/mock" ]; then
   (cd "$harness" && npm install --no-audit --no-fund --loglevel=error) || fail "the harness could not be installed"
 fi
@@ -135,6 +138,7 @@ for app in $apps; do
     case "$app" in *-auth|*-auth-*) flags+=(--auth) ;; esac
     case "$app" in *-forms) flags+=(--forms) ;; esac
     case "$app" in *-realtime) flags+=(--realtime) ;; esac
+    case "$app" in *-commerce) flags+=(--commerce) ;; esac
   else
     case "$app" in
       *-full) flags+=(--codegen --key-env E2E_CODEGEN_KEY --webhooks --ai-tools) ;;
@@ -171,6 +175,7 @@ for app in $apps; do
     case "$app" in *-auth|*-auth-*) check+=(--auth) ;; esac
     case "$app" in *-forms) check+=(--forms) ;; esac
     case "$app" in *-realtime) check+=(--realtime) ;; esac
+    case "$app" in *-commerce) check+=(--commerce) ;; esac
     (cd "$harness" && "${check[@]}") || fail "$app: server"
     results+=("$app")
     continue

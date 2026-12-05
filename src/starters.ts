@@ -45,7 +45,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy|commerce|commerce-env)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
   nuxt: {
@@ -72,7 +72,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:4321',
-    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account|forms|forms-env|live|live-proxy|commerce|commerce-env)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
 };
@@ -116,18 +116,20 @@ export function renderStarter(o: StarterOptions, aiTools: string): File[] {
   if (o.aiTools) {
     files.push({ path: 'ai/tools.ts', content: aiTools }, { path: 'tsconfig.ai.json', content: TSCONFIG_AI });
   }
-  if (o.layouts || o.auth || o.realtime) overlay(files, sessionFiles(o.framework));
+  if (o.layouts || o.auth || o.realtime || o.commerce) overlay(files, sessionFiles(o.framework));
   if (o.layouts) overlay(files, layoutsFiles(o.framework));
   if (o.auth) overlay(files, authFiles(o.framework));
   if (o.forms) overlay(files, formsFiles(o.framework));
   if (o.realtime) overlay(files, realtimeFiles(o.framework));
+  if (o.commerce) overlay(files, commerceFiles(o.framework));
   const flags: Readonly<Record<string, boolean>> = {
     layouts: o.layouts === true,
     auth: o.auth === true,
     forms: o.forms === true,
     realtime: o.realtime === true,
-    // the sign-in files are there (--layouts, --auth or --realtime)
-    session: o.layouts === true || o.auth === true || o.realtime === true,
+    commerce: o.commerce === true,
+    // the sign-in files are there (--layouts, --auth, --realtime or --commerce)
+    session: o.layouts === true || o.auth === true || o.realtime === true || o.commerce === true,
   };
   return files.map((f) => ({ path: f.path, content: optionBlocks(f.content, flags, f.path) }));
 }
@@ -215,6 +217,20 @@ function formsFiles(framework: FullStackFramework): File[] {
     { path: `${server}/forms.ts`, content: group('forms-shared', 'forms.ts').replace("from './form-view';", `from '${importPath(server, `${view}/form-view`)}';`) },
     { path: `${view}/form-view.ts`, content: group('forms-shared', 'form-view.ts') },
     ...Object.entries(STARTER_FILES[`forms-${framework}`]).map(([path, content]) => ({ path, content })),
+  ];
+}
+
+/**
+ * The files --commerce adds: the shop module in the server directory (it imports commerce-view.ts where the
+ * framework's browser code finds it), commerce-view.ts, then the framework's routes, price view and basket page.
+ */
+function commerceFiles(framework: FullStackFramework): File[] {
+  const { server } = STARTERS[framework].layoutsDirs;
+  const view = formViewDir(framework);
+  return [
+    { path: `${server}/commerce.ts`, content: group('commerce-shared', 'commerce.ts').replace("from './commerce-view';", `from '${importPath(server, `${view}/commerce-view`)}';`) },
+    { path: `${view}/commerce-view.ts`, content: group('commerce-shared', 'commerce-view.ts') },
+    ...Object.entries(STARTER_FILES[`commerce-${framework}`]).map(([path, content]) => ({ path, content })),
   ];
 }
 
@@ -319,8 +335,9 @@ function packageJson(o: StarterOptions): string {
       engine = '>=22.23.4';
       break;
   }
-  if (o.layouts || o.auth || o.realtime) dependencies.push(sdk('auth'));
+  if (o.layouts || o.auth || o.realtime || o.commerce) dependencies.push(sdk('auth'));
   if (o.realtime) dependencies.push(sdk('realtime'));
+  if (o.commerce) dependencies.push(sdk('commerce'));
   if (o.layouts) dependencies.push(sdk('layouts'), sdk('write'), sdk('query'));
   if (o.forms) {
     // the forms route calls the API contract (formsDefinition, formsSubmit) at run time
@@ -390,7 +407,7 @@ ${o.framework === 'nuxt' ? `# Optional: the key that signs the preview cookie (a
 EXPONENTIAL_PREVIEW_SECRET=
 ` : ''}${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
 EXPONENTIAL_SECTION_ID=
-` : ''}${o.layouts || o.auth || o.realtime ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.forms ? FORMS_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
+` : ''}${o.layouts || o.auth || o.realtime || o.commerce ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.forms ? FORMS_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}${o.commerce ? COMMERCE_ENV_EXAMPLE : ''}
 # Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
 # (EXPONENTIAL_API_KEY=expk_... npm run codegen). Keep that key out of this file.
 `;
@@ -402,7 +419,7 @@ EXPONENTIAL_URL=${o.url}
 EXPONENTIAL_SITEACCESS=${o.siteaccess}
 EXPONENTIAL_READ_KEY=
 EXPONENTIAL_WEBHOOK_SECRET=
-${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts || o.auth || o.realtime ? `APP_URL=${STARTERS[o.framework].devUrl}
+${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts || o.auth || o.realtime || o.commerce ? `APP_URL=${STARTERS[o.framework].devUrl}
 EXPONENTIAL_OAUTH_CLIENT_ID=
 EXPONENTIAL_OAUTH_CLIENT_SECRET=
 AUTH_SECRET=
@@ -411,7 +428,11 @@ EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
 ` : ''}${o.realtime ? `EXPONENTIAL_LIVE_NOTIFICATIONS=
-` : ''}${o.forms ? `${o.layouts || o.auth || o.realtime ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
+` : ''}${o.commerce ? `COMMERCE_SECRET=
+EXPONENTIAL_PRODUCT_CLASSES=
+EXPONENTIAL_PAYMENT_HOSTS=
+COMMERCE_LOCALE=
+` : ''}${o.forms ? `${o.layouts || o.auth || o.realtime || o.commerce ? '' : `APP_URL=${STARTERS[o.framework].devUrl}\n`}FORMS_SECRET=
 EXPONENTIAL_FORM_CLASSES=
 EXPONENTIAL_HIDDEN_FIELDS=
 FORMS_RATE_LIMIT=
@@ -419,8 +440,22 @@ FORMS_RATE_WINDOW=
 ` : ''}`;
 }
 
+const COMMERCE_ENV_EXAMPLE = `
+# --commerce: the shop (prices, the basket, checkout) through the site's shop API (proposed kernel pieces, see
+# @exponentialcms/commerce docs/design.md). Without it no price and no basket form is shown.
+# The key of the basket forms' CSRF tokens: random, at least 32 characters (openssl rand -base64 48). Empty: AUTH_SECRET.
+COMMERCE_SECRET=
+# The classes whose pages show a price and an "add to basket" form, comma-separated; default product.
+EXPONENTIAL_PRODUCT_CLASSES=
+# The hosts of the payment provider's hosted pages, comma-separated (checkout.stripe.com): checkout sends the browser
+# to no other address. Empty: any https address the site answers.
+EXPONENTIAL_PAYMENT_HOSTS=
+# The locale prices are written in; default en-GB.
+COMMERCE_LOCALE=
+`;
+
 function FORMS_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
-  const session = o.layouts || o.auth || o.realtime;
+  const session = o.layouts || o.auth || o.realtime || o.commerce;
   return `
 # --forms: the forms of the site's pages (the API contract's feature set forms; the site needs
 # [ApiOperationSettings] EnabledSetList[]=forms). Until FORMS_SECRET${session ? ' (or AUTH_SECRET)' : ''} and APP_URL are set, no form is
@@ -441,7 +476,7 @@ FORMS_RATE_WINDOW=
 }
 
 function SIGN_IN_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
-  const uses = [o.layouts ? 'the live edit pages (/exp-edit/...)' : '', o.auth ? 'the account page (/account)' : '', o.realtime ? 'the live events (/live)' : '']
+  const uses = [o.layouts ? 'the live edit pages (/exp-edit/...)' : '', o.auth ? 'the account page (/account)' : '', o.realtime ? 'the live events (/live)' : '', o.commerce ? 'the prices of business customers (/basket)' : '']
     .filter(Boolean)
     .join(' and ');
   return `
@@ -662,6 +697,70 @@ What waits for the kernel: recipient-only event kinds and \`notification.created
 `;
 }
 
+/** What --commerce adds, for the README. */
+const COMMERCE_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/api/exp-basket/route.ts    the basket route: the basket forms post here (the token stays on the server)
+src/app/api/exp-checkout/route.ts  the checkout route: 303 to the payment provider's hosted page
+src/app/basket/page.tsx             the basket page (private): the customer's own prices, the checkout form
+src/exponential/commerce.ts         the shop: prices, the basket token store, CSRF tokens, the checks of the routes
+src/exponential/price-view.tsx      ExpPrice: the list price of a product page and its "add to basket" form`,
+  nuxt: `server/api/exp-basket.ts            the basket route: the basket forms post here (the token stays on the server)
+server/api/exp-checkout.ts          the checkout route: 303 to the payment provider's hosted page
+server/api/exp-price.get.ts         the list price of a product page (ExpPrice.vue)
+server/api/exp-basket-view.get.ts   the basket page's data (private), for app/pages/basket.vue
+server/exponential/commerce.ts      the shop: prices, the basket token store, CSRF tokens, the checks of the routes`,
+  sveltekit: `src/routes/api/exp-basket/+server.ts    the basket route: the basket forms post here (the token stays on the server)
+src/routes/api/exp-checkout/+server.ts  the checkout route: 303 to the payment provider's hosted page
+src/routes/basket/                      the basket page (private): the customer's own prices, the checkout form
+src/lib/server/commerce.ts              the shop: prices, the basket token store, CSRF tokens, the checks of the routes
+src/lib/ExpPrice.svelte                 the list price of a product page and its "add to basket" form`,
+  astro: `src/pages/api/exp-basket.ts         the basket route: the basket forms post here (the token stays on the server)
+src/pages/api/exp-checkout.ts       the checkout route: 303 to the payment provider's hosted page
+src/pages/basket.astro              the basket page (private): the customer's own prices, the checkout form
+src/exponential/commerce.ts         the shop: prices, the basket token store, CSRF tokens, the checks of the routes`,
+};
+
+function commerceReadme(o: StarterOptions): string {
+  const spec = STARTERS[o.framework];
+  return `## Shop
+
+A page of a product class (\`product\`, or the classes in \`EXPONENTIAL_PRODUCT_CLASSES\`) shows its list price and an
+"Add to basket" form; \`/basket\` shows the basket and the checkout. Everything goes through the shop API of
+@exponentialcms/commerce, proposed kernel pieces that are not in Exponential 6.0.15 (its docs/design.md, section 4):
+on a site without them no price and no basket form is shown.
+
+- **The basket token stays on this server.** An anonymous basket is reached with a secret token the site answers
+  once. The app keeps it in a store on the server under a random id; the browser holds only that id, in the cookie
+  \`__Host-exp_basket\` (HttpOnly, Secure, SameSite=Lax, no Domain). No page and no script ever sees the token. The
+  store is in memory: an app on several instances needs a shared one (Redis, a database).
+- **Prices come from the site.** The forms send content ids, quantities and item ids, never a price, a total, a
+  discount or a customer group: the routes refuse every field they do not name (400). A signed-in business customer
+  gets the price list of the company the site knows for the session's user (B2B); nothing in a request can choose
+  it. The product page shows the list price (the same for everyone, cached with the page); the basket page shows the
+  customer's own prices and is private, never cached.
+- **The routes** \`/api/exp-basket\` and \`/api/exp-checkout\` take POST only (405), from \`APP_URL\` only (403), a form
+  body (415) of at most 16 KiB (413) and a CSRF token (403): the "Add to basket" form of a cached product page carries
+  one bound to the product, every other form one bound to this browser's basket cookie (\`COMMERCE_SECRET\`, or
+  \`AUTH_SECRET\`). Both answer 303 to \`/basket?exp_basket=<state>\`.
+- **Checkout** places the order (the site re-prices it and refuses a total that changed since the customer saw it)
+  and answers 303 to the payment provider's hosted page; only an https address of \`EXPONENTIAL_PAYMENT_HOSTS\` is
+  followed. **This app never shows, takes or stores card data.** An order becomes paid when the provider tells the
+  site (its gateway callback or webhook), never because a browser comes back. An order that needs no payment here
+  (approval by the customer's company, an invoice) comes back as \`exp_basket=placed\`.
+- After the sign-in, an anonymous basket of this browser is merged into the user's own basket on the site.
+
+Set \`COMMERCE_SECRET\` and \`EXPONENTIAL_PAYMENT_HOSTS\` in \`${spec.envFile}\`; the sign-in (\`APP_URL\`,
+\`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\`, \`AUTH_SECRET\`) gives business customers their prices.
+
+What waits for the kernel: the shop on the API comes with the kernel PRs se7enxweb/exponential#420 (products and
+prices, feature set \`commerce\`) and #422 (baskets with signed tokens, checkout to the gateway's https page), in the
+shape of the API contract rather than the GraphQL proposal @exponentialcms/commerce speaks today; companies and price
+lists (B2B) have no kernel PR yet. Until they are on Exponential's main branch the e2e of this starter runs against
+@exponentialcms/mock (option \`shop\`) only.
+
+`;
+}
+
 /** What --forms adds, for the README. */
 const FORMS_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
   next: `src/app/api/exp-form/route.ts      the form route: checks a post and sends it to the site (formsSubmit)
@@ -681,7 +780,7 @@ src/components/ContentView.astro    also: the form of a page and the status of a
 
 function formsReadme(o: StarterOptions): string {
   const spec = STARTERS[o.framework];
-  const session = o.layouts || o.auth || o.realtime;
+  const session = o.layouts || o.auth || o.realtime || o.commerce;
   return `## Forms
 
 A page of a form class (\`feedback_form\`, or the classes in \`EXPONENTIAL_FORM_CLASSES\`) shows its form, read from
@@ -819,7 +918,7 @@ The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.ex
 ## What is where
 
 \`\`\`text
-${LAYOUT[o.framework]}${o.layouts || o.auth || o.realtime ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}${o.forms ? `\n${FORMS_LAYOUT[o.framework]}` : ''}${o.realtime ? `\n${REALTIME_LAYOUT[o.framework]}` : ''}
+${LAYOUT[o.framework]}${o.layouts || o.auth || o.realtime || o.commerce ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}${o.forms ? `\n${FORMS_LAYOUT[o.framework]}` : ''}${o.realtime ? `\n${REALTIME_LAYOUT[o.framework]}` : ''}${o.commerce ? `\n${COMMERCE_LAYOUT[o.framework]}` : ''}
 \`\`\`
 
 ## The types of your site (codegen)
@@ -864,7 +963,7 @@ on localhost).
 (\`EXPONENTIAL_PREVIEW_SECRET\`, or derived from the webhook secret): \`/api/page\` bypasses its cache only for a signed
 token, so a made-up cookie gets the cached page and costs no request to the site.
 ` : ''}
-${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}${o.forms ? formsReadme(o) : ''}${o.realtime ? realtimeReadme(o) : ''}## Security
+${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}${o.forms ? formsReadme(o) : ''}${o.realtime ? realtimeReadme(o) : ''}${o.commerce ? commerceReadme(o) : ''}## Security
 
 - **Keys stay on the server.** The pages are rendered on the server; the browser talks to this app only, never to
   Exponential with a key. None of the variables has a public prefix, so no build puts one into the browser bundle.

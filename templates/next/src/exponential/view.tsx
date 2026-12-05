@@ -4,6 +4,9 @@
 import Link from 'next/link';
 import { ExpImage, RichText } from '@exponentialcms/react/server';
 import { IMAGE_ALIAS, pathOf, SRCSET_ALIASES, type Page } from './content';
+// @exp-if commerce
+import { ExpPrice } from './price-view';
+// @exp-endif
 // @exp-if forms
 import { Suspense } from 'react';
 import { FormStatusView } from './form-status';
@@ -43,6 +46,9 @@ export function ContentView({ page, draft, path }: { page: Page; draft: boolean;
           })}
         </ul>
       )}
+      {/* @exp-if commerce */}
+      <ExpPrice page={page} />
+      {/* @exp-endif */}
       {/* @exp-if forms */}
       <ExpForm page={page} path={path} />
       {/* @exp-endif */}

@@ -107,6 +107,12 @@ session cookie on the server and passes the site's stream through unbuffered (`X
 `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
 [options/realtime.md](../options/realtime.md) ([Deutsch](../de/options/realtime.md)), also for proxies and PHP-FPM.
 
+## Shop (--commerce)
+
+With `--commerce`, a page of a product class (`EXPONENTIAL_PRODUCT_CLASSES`, default `product`) shows its list price and an "Add to basket" form (`ExpPrice` of `src/exponential/price-view.tsx`, cached with the page: the price is anonymous and the form's CSRF token is bound to the product). `src/app/basket/page.tsx` is the basket: rendered for every request, private; `src/proxy.ts` sets the basket cookie (`__Host-exp_basket`, an id, never the token) and refreshes the session before it renders, since a server component cannot set cookies. The forms post to `src/app/api/exp-basket/route.ts` and `src/app/api/exp-checkout/route.ts` (POST only; Next.js answers 405 to the rest), which answer 303 to `/basket` or to the payment provider's hosted page. The address of a visitor for the limit of new baskets is the first `X-Forwarded-For` entry (a route handler has no socket address). Prices come from the site, a business customer's from the company the site knows for the session's user; the
+routes refuse a price, a total or a customer group in a request (400). See
+[options/commerce.md](../options/commerce.md) ([Deutsch](../de/options/commerce.md)).
+
 ## Production
 
 ```sh

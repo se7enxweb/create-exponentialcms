@@ -19,7 +19,7 @@ jobs:
     # and are checked over HTTP (pages, 404, the signed webhook route, previews). Nuxt 4 and Astro 7 need Node 22.23+.
     # The entries with api: main take @exponentialcms/api from the head of its main branch, so the typed API client
     # (npm run codegen:api) is generated and type-checked from every new version of the reference contract. The
-    # *-layouts entries scaffold with --layouts, *-auth with --auth, *-forms with --forms, *-realtime with --realtime.
+    # *-layouts entries scaffold with --layouts, *-auth with --auth, *-forms with --forms, *-realtime with --realtime, *-commerce with --commerce.
     name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})${{ matrix.api && format(', api {0}', matrix.api) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -98,6 +98,18 @@ jobs:
           - apps: sveltekit-realtime
             node: 24
           - apps: astro-realtime
+            node: 24
+          # --commerce: the list price of a product page; an anonymous basket (its token never in a page, a cookie or
+          # the JavaScript), a quantity changed, checkout 303 to the hosted payment page with no card field anywhere;
+          # two customers of two companies with two B2B prices that no request can choose; the refusals of
+          # /api/exp-basket and /api/exp-checkout (cross-site, no CSRF token, GET, too large, a price or a group)
+          - apps: next-commerce
+            node: 24
+          - apps: nuxt-commerce
+            node: 24
+          - apps: sveltekit-commerce
+            node: 24
+          - apps: astro-commerce
             node: 24
     steps:
       - uses: actions/checkout@v4

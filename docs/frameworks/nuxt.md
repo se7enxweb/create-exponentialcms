@@ -91,6 +91,12 @@ session cookie on the server and passes the site's stream through unbuffered (`X
 `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET`); see
 [options/realtime.md](../options/realtime.md) ([Deutsch](../de/options/realtime.md)), also for proxies and PHP-FPM.
 
+## Shop (--commerce)
+
+With `--commerce`, `app/components/ExpPrice.vue` in the content view asks `server/api/exp-price.get.ts` for the list price of a product page (only pages of `EXPONENTIAL_PRODUCT_CLASSES`; Nitro keeps the answer for five minutes per product) and renders the "Add to basket" form. `app/pages/basket.vue` reads `server/api/exp-basket-view.get.ts` (private, no-store); the session middleware sets the basket cookie (`__Host-exp_basket`, an id, never the token) for `/basket` and passes it on to the page's own request. `server/api/exp-basket.ts` and `server/api/exp-checkout.ts` have no method suffix: they answer 405 to anything but POST themselves. Prices come from the site, a business customer's from the company the site knows for the session's user; the
+routes refuse a price, a total or a customer group in a request (400). See
+[options/commerce.md](../options/commerce.md) ([Deutsch](../de/options/commerce.md)).
+
 ## Production
 
 ```sh

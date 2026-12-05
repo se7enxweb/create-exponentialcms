@@ -13,7 +13,7 @@ import { Jar } from './layouts-check.mjs';
 /** The second user of the mock's sign-in (the first is the editor of layouts-check, user 14). */
 export const MEMBER = { login: 'member', password: 'e2e-member-password', userId: 15 };
 
-async function signIn(base, login, password) {
+export async function signIn(base, login, password) {
   const jar = new Jar();
   const start = await fetch(`${base}/auth/login?returnTo=%2Flive`, { redirect: 'manual' });
   jar.take(start.headers);

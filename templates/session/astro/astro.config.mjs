@@ -42,6 +42,13 @@ export default defineConfig({
       FORMS_RATE_LIMIT: envField.string({ context: 'server', access: 'secret', optional: true }),
       FORMS_RATE_WINDOW: envField.string({ context: 'server', access: 'secret', optional: true }),
       // @exp-endif
+      // @exp-if commerce
+      // the shop (--commerce): COMMERCE_SECRET signs the basket forms (empty: AUTH_SECRET)
+      COMMERCE_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_PRODUCT_CLASSES: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_PAYMENT_HOSTS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      COMMERCE_LOCALE: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // @exp-endif
       // @exp-if realtime
       // true: /live also shows the user's notifications (the site needs the kind notification.created)
       EXPONENTIAL_LIVE_NOTIFICATIONS: envField.string({ context: 'server', access: 'secret', optional: true }),
