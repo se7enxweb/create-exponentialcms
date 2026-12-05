@@ -40,6 +40,12 @@ jobs:
           # the demo; it also needs an OAuth application on the demo.
           - apps: next-layouts nuxt-layouts sveltekit-layouts astro-layouts
             node: 24
+          # --auth against the live site: the account page signed out (the site's own account pages, no password field
+          # in the app). PENDING: the signed-in way needs an OAuth application for the test app on the demo, and
+          # Exponential as an OpenID Connect provider (discovery, JWKS, id_token: @exponentialcms/auth docs/design.md
+          # section 4) has no kernel PR yet; both run against the mock only until then.
+          - apps: next-auth nuxt-auth sveltekit-auth astro-auth
+            node: 24
     env:
       EXPONENTIAL_LIVE_URL: ${{ secrets.EXPONENTIAL_LIVE_URL }}
       EXPONENTIAL_LIVE_SITEACCESS: ${{ secrets.EXPONENTIAL_LIVE_SITEACCESS }}

@@ -2,6 +2,15 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `--auth` for the full-stack starters: sign-in for everyone through the site's web form, an `/account` page
+  (who is signed in, from `currentUser` with the person's own token on the server), social sign-in through the site's
+  `user2fa/oauth/<provider>` page (`EXPONENTIAL_SOCIAL_PROVIDERS`), links to the site's registration, password reset,
+  password change, two-step sign-in, passkey and session pages, and an optional external OpenID Connect provider at
+  `/auth/oidc/*` (`EXPONENTIAL_OIDC_*`, every id_token checked). Two-step sign-in stays on the site's web form, never
+  the API. EN and DE option pages; e2e against the mock for every starter and for each starter with `--layouts`.
+- Updated: the sign-in of `--layouts` and `--auth` is one set of files (`session.ts`, the `/auth/*` route,
+  `editor-auth.ts`), added once when either option is on; lines of one option inside a shared file are kept only
+  when that option is on (`@exp-if` blocks). Nuxt: `server/middleware/exp-edit.ts` is now `server/middleware/session.ts`.
 - Updated: the Astro starter of `--layouts` gives Astro its `APP_URL` as `security.allowedDomains` (`appSecurity()` of
   @exponentialcms/astro), read at build time. Before, Astro's Node adapter took every request for
   `http://localhost:<port>`, and its origin check refused a same-origin sign-out POST that carried only an Origin

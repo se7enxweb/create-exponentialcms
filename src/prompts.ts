@@ -80,6 +80,7 @@ export async function askMissing(partial: Partial<ProjectOptions>, ask: Ask): Pr
   if (!fullStack) out.webhooks ??= await askChecked(ask, 'Add a webhook receiver that purges a CDN? y/n', 'n', yesNo);
   out.aiTools ??= await askChecked(ask, 'Add the read tools for AI agents? y/n', 'n', yesNo);
   if (fullStack) out.layouts ??= await askChecked(ask, 'Add Exponential Layouts with live edit for signed-in editors? y/n', 'n', yesNo);
+  if (fullStack) out.auth ??= await askChecked(ask, 'Add sign-in and an account page (through the site\'s own web form)? y/n', 'n', yesNo);
   out.install ??= await askChecked(ask, 'Install the dependencies now? y/n', 'y', yesNo);
   return out;
 }

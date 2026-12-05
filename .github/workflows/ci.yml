@@ -19,7 +19,7 @@ jobs:
     # and are checked over HTTP (pages, 404, the signed webhook route, previews). Nuxt 4 and Astro 7 need Node 22.23+.
     # The entries with api: main take @exponentialcms/api from the head of its main branch, so the typed API client
     # (npm run codegen:api) is generated and type-checked from every new version of the reference contract. The
-    # *-layouts entries scaffold with --layouts.
+    # *-layouts entries scaffold with --layouts, *-auth with --auth.
     name: end to end, ${{ matrix.apps }} (Node ${{ matrix.node }})${{ matrix.api && format(', api {0}', matrix.api) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -57,6 +57,25 @@ jobs:
           - apps: sveltekit-layouts
             node: 24
           - apps: astro-layouts
+            node: 24
+          # --auth: the account page signed out (the site's own account pages, social sign-in through the site), the
+          # sign-in through the mock's login form back to /account, currentUser, sign-out (cross-site refused,
+          # Origin-only passes); *-layouts-auth: both options in one app (the sign-in files shared, each check run)
+          - apps: next-auth
+            node: 24
+          - apps: nuxt-auth
+            node: 24
+          - apps: sveltekit-auth
+            node: 24
+          - apps: astro-auth
+            node: 24
+          - apps: next-layouts-auth
+            node: 24
+          - apps: nuxt-layouts-auth
+            node: 24
+          - apps: sveltekit-layouts-auth
+            node: 24
+          - apps: astro-layouts-auth
             node: 24
     steps:
       - uses: actions/checkout@v4

@@ -60,6 +60,15 @@ only `security.allowedDomains` entry. Without it, Astro's Node adapter takes eve
 `http://localhost:<port>`, and its origin check refuses a same-origin POST that sends only an `Origin` header (a
 browser form passes, because it also sends `Sec-Fetch-Site`).
 
+## Sign-in and the account page (--auth)
+
+With `--auth` everyone can sign in through the site's own web form (two-step sign-in and passkeys stay there, never
+the API) and see `/account`: who is signed in (from `currentUser`, asked on the server with the person's own token),
+sign-out, social sign-in through the site's `user2fa/oauth/<provider>` page, and links to the site's registration,
+password reset, two-step sign-in and passkey pages. `src/pages/account.astro` loads the data from `src/exponential/account.ts` and sets the refreshed session cookies itself; `APP_URL` must be set at build time too (Astro's trusted host). An external OpenID Connect provider is optional
+(`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
+[options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
+
 ## Production
 
 ```sh

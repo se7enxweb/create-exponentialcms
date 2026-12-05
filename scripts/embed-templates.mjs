@@ -1,5 +1,5 @@
 // Writes src/generated/starter-files.ts from the files below templates/: the static files of the full-stack starters (next,
-// nuxt, sveltekit, astro, and the files they share; below layouts/: the files --layouts adds), as string constants, so the command ships them inside dist/
+// nuxt, sveltekit, astro, and the files they share; below session/, layouts/ and auth/: the files of those options), as string constants, so the command ships them inside dist/
 // and renderProject() stays a pure function. Run it after changing a file below templates/:
 //
 //   node scripts/embed-templates.mjs           write src/generated/starter-files.ts
@@ -23,7 +23,9 @@ async function list(dir) {
 
 const GROUPS = ['shared', 'next', 'nuxt', 'sveltekit', 'astro'];
 const groups = {};
-for (const [group, dir] of [...GROUPS.map((g) => [g, g]), ...GROUPS.map((g) => [`layouts-${g}`, `layouts/${g}`])]) {
+// the option groups: session/ (the sign-in, added once when --layouts or --auth is on), layouts/, auth/
+const OPTION_GROUPS = ['session', 'layouts', 'auth'];
+for (const [group, dir] of [...GROUPS.map((g) => [g, g]), ...OPTION_GROUPS.flatMap((o) => GROUPS.map((g) => [`${o}-${g}`, `${o}/${g}`]))]) {
   const files = (await list(join(templates, dir))).map((f) => relative(join(templates, dir), f).split('\\').join('/')).sort();
   groups[group] = {};
   for (const file of files) groups[group][file] = await readFile(join(templates, dir, file), 'utf8');
@@ -37,7 +39,8 @@ export type StarterGroup = ${Object.keys(groups).map((g) => `'${g}'`).join(' | '
 
 /**
  * The static files of each full-stack starter, by path relative to the app; \`shared\`: the files they all use;
- * \`layouts-*\`: the files --layouts adds or replaces.
+ * \`session-*\`: the sign-in (--layouts or --auth); \`layouts-*\`, \`auth-*\`: the files those options add or replace.
+ * Lines between \`@exp-if <option>\` and \`@exp-endif\` comments are kept only when that option is on.
  */
 export const STARTER_FILES: Readonly<Record<StarterGroup, Readonly<Record<string, string>>>> = ${JSON.stringify(groups, null, 2)};
 `;

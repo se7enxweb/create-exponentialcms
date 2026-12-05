@@ -48,6 +48,12 @@ export interface ProjectOptions {
    * (drafts, no reload, a Publish button), and the editor sign-in through the site's web form.
    */
   layouts?: boolean;
+  /**
+   * Full-stack starters: the sign-in through the site's web form for everyone (an /account page, social sign-in
+   * through the site, links to the site's registration, password reset, two-step sign-in and passkey pages), and an
+   * optional external OpenID Connect provider.
+   */
+  auth?: boolean;
   packageManager: PackageManager;
   sdkSource: SdkSource;
   /** Install the dependencies after writing the files. */
@@ -116,6 +122,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
         'no-ai-tools': { type: 'boolean' },
         layouts: { type: 'boolean' },
         'no-layouts': { type: 'boolean' },
+        auth: { type: 'boolean' },
+        'no-auth': { type: 'boolean' },
         install: { type: 'boolean' },
         'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -162,6 +170,8 @@ export function parseCreateArgs(argv: readonly string[]): ParsedArgs {
   if (aiTools !== undefined) partial.aiTools = aiTools;
   if (install !== undefined) partial.install = install;
   if (layouts !== undefined) partial.layouts = layouts;
+  const auth = flag(v.auth, v['no-auth'], 'auth');
+  if (auth !== undefined) partial.auth = auth;
   if (v['key-env'] !== undefined && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(v['key-env'])) {
     throw new UsageError(`--key-env takes the NAME of an environment variable (letters, digits, _), not the key: ${JSON.stringify(redact(v['key-env']))}`);
   }
@@ -299,6 +309,9 @@ Options:
   --layouts                    next, nuxt, sveltekit, astro: render a page's Exponential Layouts (zones,
                                blocks) and add live edit for signed-in editors (/exp-edit: drafts without a
                                reload, a Publish button) with the editor sign-in through the site's web form
+  --auth                       next, nuxt, sveltekit, astro: sign-in for everyone through the site's web form
+                               (/account, social sign-in through the site, links to the site's register,
+                               password reset, two-step sign-in and passkey pages; optional external OIDC)
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
                                github: pinned commits, until the packages are on npm)

@@ -22,11 +22,18 @@ export default defineConfig({
       EXPONENTIAL_READ_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       EXPONENTIAL_WEBHOOK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       EXPONENTIAL_SECTION_ID: envField.number({ context: 'server', access: 'secret', optional: true, int: true }),
-      // --layouts: the editor sign-in of the live edit pages (all four, or /auth/* and /exp-edit answer 503)
+      // the sign-in (all four, or /auth/* answers 503)
       APP_URL: envField.string({ context: 'server', access: 'secret', optional: true, url: true }),
       EXPONENTIAL_OAUTH_CLIENT_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
       EXPONENTIAL_OAUTH_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       AUTH_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // @exp-if auth
+      // the social providers the site has switched on (google,github) and an optional external OpenID Connect provider
+      EXPONENTIAL_SOCIAL_PROVIDERS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_OIDC_ISSUER: envField.string({ context: 'server', access: 'secret', optional: true, url: true }),
+      EXPONENTIAL_OIDC_CLIENT_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      EXPONENTIAL_OIDC_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // @exp-endif
     },
   },
 });

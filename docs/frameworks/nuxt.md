@@ -64,6 +64,15 @@ in an encrypted cookie on the server, and the edit page writes through the app's
 Set `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET` and `AUTH_SECRET`; see
 [options/layouts.md](../options/layouts.md) ([Deutsch](../de/options/layouts.md)).
 
+## Sign-in and the account page (--auth)
+
+With `--auth` everyone can sign in through the site's own web form (two-step sign-in and passkeys stay there, never
+the API) and see `/account`: who is signed in (from `currentUser`, asked on the server with the person's own token),
+sign-out, social sign-in through the site's `user2fa/oauth/<provider>` page, and links to the site's registration,
+password reset, two-step sign-in and passkey pages. `app/pages/account.vue` reads `/api/account` (`server/api/account.get.ts`), which holds no token; `server/middleware/session.ts` refreshes the session cookies before the page renders. An external OpenID Connect provider is optional
+(`EXPONENTIAL_OIDC_*`, routes `/auth/oidc/*`). With `--layouts` too, both use the same sign-in. See
+[options/auth.md](../options/auth.md) ([Deutsch](../de/options/auth.md)).
+
 ## Production
 
 ```sh

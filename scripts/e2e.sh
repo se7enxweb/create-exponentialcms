@@ -15,7 +15,8 @@
 #                           react, vue: the golden path; react-full, vue-full: --codegen --webhooks --ai-tools;
 #                           next, nuxt, sveltekit, astro: the starter with codegen run against the site;
 #                           next-full ...: the same with --ai-tools; next-layouts ...: with --layouts (the layout
-#                           rendered, and against the mock the editor's sign-in, a draft and Publish).
+#                           rendered, and against the mock the editor's sign-in, a draft and Publish); next-auth ...:
+#                           with --auth (the account page, social sign-in through the site, sign-in and sign-out).
 #                           Nuxt and Astro need Node 22.23 or 24.
 #   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
@@ -29,7 +30,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work="${E2E_WORK:-$root/.e2e}"
 mode=mock
 [ "${1:-}" = --live ] && mode=live
-mock_commit=a54956573e1d2794cfbeda35af03932aab557783
+mock_commit=3a9fc549ad6a185782e652addbaf02ff0283eb9b
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
 mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site
@@ -85,7 +86,7 @@ cat > "$harness/package.json" <<EOF
 { "name": "e2e-harness", "private": true, "type": "module",
   "dependencies": { "@happy-dom/global-registrator": "^21.0.4"$extra } }
 EOF
-/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$harness/"
+/bin/cp -f "$root/scripts/e2e/mock-server.mjs" "$root/scripts/e2e/render-check.mjs" "$root/scripts/e2e/server-check.mjs" "$root/scripts/e2e/layouts-check.mjs" "$root/scripts/e2e/auth-check.mjs" "$harness/"
 if [ ! -d "$harness/node_modules/@happy-dom" ] || [ ! -d "$harness/node_modules/@exponentialcms/mock" ]; then
   (cd "$harness" && npm install --no-audit --no-fund --loglevel=error) || fail "the harness could not be installed"
 fi
@@ -115,8 +116,8 @@ fi
 
 results=()
 for app in $apps; do
-  framework=${app%-full}
-  framework=${framework%-layouts}
+  # react-full, next-layouts, next-auth, next-layouts-auth: the framework, then the options
+  framework=${app%%-*}
   dir="$work/$app"
   full_stack=no
   case "$framework" in next|nuxt|sveltekit|astro) full_stack=yes ;; react|vue) ;; *) fail "unknown app $app" ;; esac
@@ -125,7 +126,9 @@ for app in $apps; do
   if [ "$full_stack" = yes ]; then
     # codegen runs against the site when there is a key (the mock's; a live run's EXPONENTIAL_LIVE_KEY)
     if [ -n "$E2E_CODEGEN_KEY" ]; then flags+=(--codegen --key-env E2E_CODEGEN_KEY); else flags+=(--no-codegen); fi
-    case "$app" in *-full) flags+=(--ai-tools) ;; *-layouts) flags+=(--layouts) ;; esac
+    case "$app" in *-full) flags+=(--ai-tools) ;; esac
+    case "$app" in *-layouts|*-layouts-*) flags+=(--layouts) ;; esac
+    case "$app" in *-auth) flags+=(--auth) ;; esac
   else
     case "$app" in
       *-full) flags+=(--codegen --key-env E2E_CODEGEN_KEY --webhooks --ai-tools) ;;
@@ -158,7 +161,8 @@ for app in $apps; do
     step "$app: production server"
     check=(node server-check.mjs "$dir" --framework "$framework" --port "$port")
     [ "$mode" = live ] && check+=(--live "$url" --siteaccess "$siteaccess")
-    case "$app" in *-layouts) check+=(--layouts) ;; esac
+    case "$app" in *-layouts|*-layouts-*) check+=(--layouts) ;; esac
+    case "$app" in *-auth) check+=(--auth) ;; esac
     (cd "$harness" && "${check[@]}") || fail "$app: server"
     results+=("$app")
     continue

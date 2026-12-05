@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { renderProject, type ProjectFile, type TemplateOptions } from '../src/templates.js';
-import { STARTERS, starterCodegenCommand } from '../src/starters.js';
+import { optionBlocks, STARTERS, starterCodegenCommand } from '../src/starters.js';
 import { STARTER_FILES } from '../src/generated/starter-files.js';
 import { FULL_STACK_TYPESCRIPT, SDK_COMMITS } from '../src/sdk.js';
 import type { FullStackFramework } from '../src/options.js';
@@ -40,7 +40,11 @@ test('src/generated/starter-files.ts is the files of templates/ (run node script
     }
     return out;
   }
-  const groups = [...(['shared', ...STARTER_NAMES] as const).map((g) => [g, g] as const), ...(['shared', ...STARTER_NAMES] as const).map((g) => [`layouts-${g}` as const, `layouts/${g}`] as const)];
+  const names = ['shared', ...STARTER_NAMES] as const;
+  const groups = [
+    ...names.map((g) => [g, g] as const),
+    ...(['session', 'layouts', 'auth'] as const).flatMap((o) => names.map((g) => [`${o}-${g}` as const, `${o}/${g}`] as const)),
+  ];
   for (const [group, dir] of groups) {
     const paths = (await list(join(root, dir))).map((p) => relative(join(root, dir), p).split('\\').join('/')).sort();
     assert.deepEqual(Object.keys(STARTER_FILES[group]).sort(), paths, group);
@@ -80,10 +84,10 @@ test('every starter: no key and no server variable in code that runs in the brow
   const serverVariable = /EXPONENTIAL_(URL|SITEACCESS|READ_KEY|WEBHOOK_SECRET|SECTION_ID|API_KEY)|process\.env|\$app\/env\/private|\$env\/|astro:env\/server/;
   const publicPrefix = /\b(NEXT_PUBLIC_|NUXT_PUBLIC_|PUBLIC_|VITE_)[A-Z_]*/;
   for (const framework of STARTER_NAMES) {
-    for (const [aiTools, layouts] of [[false, false], [true, false], [false, true]] as const) {
+    for (const [aiTools, layouts, auth] of [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [false, true, true]] as const) {
       for (const sdkSource of ['npm', 'github'] as const) {
         const spec = STARTERS[framework];
-        const files = render(framework, { aiTools, layouts, sdkSource });
+        const files = render(framework, { aiTools, layouts, auth, sdkSource });
         for (const f of files) {
           assert.doesNotMatch(f.content, /expk_[A-Za-z0-9]/, `${framework} ${f.path} holds a key`);
           assert.doesNotMatch(f.content, new RegExp(['eZ', 'Publish'].join(' ')), 'the old product name');
@@ -208,7 +212,7 @@ test('every starter: current framework versions pinned to ranges, TypeScript 6, 
 test('every starter: --layouts adds the layout view, the edit page, the sign-in and the write proxy', () => {
   const editRoutes: Record<FullStackFramework, string[]> = {
     next: ['src/exponential/blocks.tsx', 'src/app/exp-edit/[[...path]]/page.tsx', 'src/app/api/exp-edit/route.ts', 'src/app/auth/[...auth]/route.ts'],
-    nuxt: ['app/components/ExpLayout.vue', 'app/pages/exp-edit/[...path].vue', 'server/api/exp-edit.post.ts', 'server/routes/auth/[...].ts', 'server/middleware/exp-edit.ts'],
+    nuxt: ['app/components/ExpLayout.vue', 'app/pages/exp-edit/[...path].vue', 'server/api/exp-edit.post.ts', 'server/routes/auth/[...].ts', 'server/middleware/session.ts'],
     sveltekit: ['src/lib/Layout.svelte', 'src/lib/Block.svelte', 'src/hooks.server.ts', 'src/routes/exp-edit/[...path]/+page.svelte', 'src/routes/api/exp-edit/+server.ts'],
     astro: ['src/components/ExpLayout.astro', 'src/pages/exp-edit/[...path].astro', 'src/pages/api/exp-edit.ts', 'src/pages/auth/[...auth].ts', 'src/middleware.ts'],
   };
@@ -236,6 +240,56 @@ test('every starter: --layouts adds the layout view, the edit page, the sign-in 
     const readme = file(files, 'README.md');
     for (const topic of ['## Exponential Layouts and live edit', 'draft', 'Publish', 'two-step sign-in', '/api/exp-edit', 'exp-layout-<id>']) assert.ok(readme.includes(topic), `${framework} README: ${topic}`);
   }
+});
+
+test('every starter: --auth adds the account page, the sign-in once, social sign-in and the external provider', () => {
+  const accountRoutes: Record<FullStackFramework, string[]> = {
+    next: ['src/app/account/page.tsx', 'src/app/auth/[...auth]/route.ts', 'src/proxy.ts'],
+    nuxt: ['app/pages/account.vue', 'server/api/account.get.ts', 'server/routes/auth/[...].ts', 'server/middleware/session.ts'],
+    sveltekit: ['src/routes/account/+page.svelte', 'src/routes/account/+page.server.ts', 'src/hooks.server.ts'],
+    astro: ['src/pages/account.astro', 'src/pages/auth/[...auth].ts'],
+  };
+  for (const framework of STARTER_NAMES) {
+    const spec = STARTERS[framework];
+    assert.ok(!render(framework).some((f) => f.path.includes('account')), `${framework}: nothing of --auth without it`);
+    for (const layouts of [false, true]) {
+      const files = render(framework, { auth: true, layouts });
+      for (const path of [...accountRoutes[framework], `${spec.layoutsDirs.server}/account.ts`, `${spec.layoutsDirs.server}/editor-auth.ts`, `${spec.layoutsDirs.server}/session.ts`]) file(files, path);
+      assert.equal(new Set(files.map((f) => f.path)).size, files.length, `${framework}: every file once`);
+      // no option marker is left, and each option's part is there only with the option
+      for (const f of files) assert.doesNotMatch(f.content, /@exp-(if|endif)/, `${framework} ${f.path}`);
+      const joined = files.map((f) => f.content).join('\n');
+      assert.equal(files.some((f) => f.path.includes('exp-edit')), layouts, `${framework}: /exp-edit only with --layouts`);
+      assert.match(joined, /handleOidc/);
+      const deps = pkgOf(files).dependencies;
+      assert.ok('@exponentialcms/auth' in deps);
+      assert.equal('@exponentialcms/layouts' in deps, layouts);
+      for (const name of ['APP_URL', 'AUTH_SECRET', 'EXPONENTIAL_SOCIAL_PROVIDERS', 'EXPONENTIAL_OIDC_ISSUER', 'EXPONENTIAL_OIDC_CLIENT_ID', 'EXPONENTIAL_OIDC_CLIENT_SECRET']) {
+        assert.match(file(files, '.env.example'), new RegExp(`^${name}=`, 'm'), `${framework}: ${name}`);
+        assert.equal((file(files, spec.envFile).match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once`);
+      }
+      // the site's own pages: never a password or code form in the app
+      const account = file(files, `${spec.layoutsDirs.server}/account.ts`);
+      assert.match(account, /accountLinks\(server\)/);
+      assert.match(account, /fetchCurrentUser/);
+      assert.doesNotMatch(joined, /type="password"|grant_type=password/i);
+      const readme = file(files, 'README.md');
+      for (const topic of ['## Sign-in and the account page', 'user2fa/oauth/<key>', 'EXPONENTIAL_OIDC_ISSUER', 'never\nthrough the API']) assert.ok(readme.includes(topic), `${framework} README: ${topic}`);
+    }
+    // --layouts alone: the sign-in without the account parts
+    const editOnly = render(framework, { layouts: true }).map((f) => f.content).join('\n');
+    assert.doesNotMatch(editOnly, /handleOidc|EXPONENTIAL_OIDC|accountEnv/);
+  }
+});
+
+test('optionBlocks keeps the lines of an option only when it is on and refuses broken markers', () => {
+  const text = 'a\n// @exp-if auth\nb\n// @exp-endif\n<!-- @exp-if layouts -->\nc\n<!-- @exp-endif -->\nd';
+  assert.equal(optionBlocks(text, { auth: true, layouts: false }, 'x'), 'a\nb\nd');
+  assert.equal(optionBlocks(text, { auth: false, layouts: true }, 'x'), 'a\nc\nd');
+  assert.equal(optionBlocks('{#if x}a{/if}', {}, 'x'), '{#if x}a{/if}');
+  assert.throws(() => optionBlocks('// @exp-if auth\n', { auth: true }, 'x'), /not closed/);
+  assert.throws(() => optionBlocks('// @exp-endif\n', {}, 'x'), /without/);
+  assert.throws(() => optionBlocks('// @exp-if nope\n// @exp-endif', {}, 'x'), /unknown option/);
 });
 
 test('every starter: --ai-tools adds the tools, their own type check and the server variables only', () => {

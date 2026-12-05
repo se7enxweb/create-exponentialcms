@@ -33,7 +33,7 @@ export interface StarterSpec {
   devUrl: string;
   /** The files of the app that run on the server only (the only ones that may read a server variable). */
   serverOnly: RegExp;
-  /** --layouts: where the shared server modules (sign-in, write proxy) and the browser modules (live edit) go. */
+  /** --layouts, --auth: where the server modules (sign-in, write proxy, account) and the browser modules (live edit) go. */
   layoutsDirs: { server: string; browser: string };
 }
 
@@ -45,7 +45,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:3000',
-    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(src\/exponential\/(client|editor|editor-auth|edit-proxy|session|account)\.ts|src\/proxy\.ts|src\/app\/.*\/route\.ts|src\/app\/.*page\.tsx|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
   nuxt: {
@@ -72,7 +72,7 @@ export const STARTERS: Readonly<Record<FullStackFramework, StarterSpec>> = {
     typesFile: 'src/exponential/types.ts',
     envFile: '.env.local',
     devUrl: 'http://localhost:4321',
-    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
+    serverOnly: /^(astro\.config\.mjs|src\/exponential\/client\.ts|src\/content\.config\.ts|src\/pages\/.*|src\/components\/.*\.astro|src\/exponential\/(editor|editor-auth|edit-proxy|session|account)\.ts|src\/middleware\.ts|ai\/tools\.ts|scripts\/codegen-api\.mjs)$/,
     layoutsDirs: { server: 'src/exponential', browser: 'src/exponential' },
   },
 };
@@ -116,8 +116,68 @@ export function renderStarter(o: StarterOptions, aiTools: string): File[] {
   if (o.aiTools) {
     files.push({ path: 'ai/tools.ts', content: aiTools }, { path: 'tsconfig.ai.json', content: TSCONFIG_AI });
   }
+  if (o.layouts || o.auth) overlay(files, sessionFiles(o.framework));
   if (o.layouts) overlay(files, layoutsFiles(o.framework));
-  return files;
+  if (o.auth) overlay(files, authFiles(o.framework));
+  const flags: Readonly<Record<string, boolean>> = { layouts: o.layouts === true, auth: o.auth === true };
+  return files.map((f) => ({ path: f.path, content: optionBlocks(f.content, flags, f.path) }));
+}
+
+const BLOCK_IF = /^\s*(?:\/\/|<!--|\{\/\*)\s*@exp-if (\w+)\b.*$/;
+const BLOCK_END = /^\s*(?:\/\/|<!--|\{\/\*)\s*@exp-endif\b.*$/;
+
+/**
+ * Keeps the lines between an `@exp-if <option>` and its `@exp-endif` comment only when that option is on, and drops the
+ * marker lines (files shared by --layouts and --auth carry the parts of each). Blocks do not nest.
+ *
+ * @example
+ * ```ts
+ * optionBlocks('a\n// @exp-if auth\nb\n// @exp-endif\nc\n', { auth: false }, 'x.ts'); // 'a\nc\n'
+ * ```
+ */
+export function optionBlocks(text: string, flags: Readonly<Record<string, boolean>>, path: string): string {
+  if (!text.includes('@exp-')) return text;
+  const out: string[] = [];
+  let keep = true;
+  let open: string | undefined;
+  for (const line of text.split('\n')) {
+    const start = BLOCK_IF.exec(line);
+    if (start) {
+      if (open !== undefined) throw new Error(`${path}: @exp-if ${start[1]} inside @exp-if ${open}`);
+      const name = start[1] ?? '';
+      if (!(name in flags)) throw new Error(`${path}: @exp-if of an unknown option ${name}`);
+      open = name;
+      keep = flags[name] === true;
+      continue;
+    }
+    if (BLOCK_END.test(line)) {
+      if (open === undefined) throw new Error(`${path}: @exp-endif without @exp-if`);
+      open = undefined;
+      keep = true;
+      continue;
+    }
+    if (keep) out.push(line);
+  }
+  if (open !== undefined) throw new Error(`${path}: @exp-if ${open} is not closed`);
+  return out.join('\n');
+}
+
+/** The sign-in, added once when --layouts or --auth is on: its settings in the server directory, then the framework's files. */
+function sessionFiles(framework: FullStackFramework): File[] {
+  const { server } = STARTERS[framework].layoutsDirs;
+  return [
+    { path: `${server}/editor-auth.ts`, content: group('session-shared', 'editor-auth.ts') },
+    ...Object.entries(STARTER_FILES[`session-${framework}`]).map(([path, content]) => ({ path, content })),
+  ];
+}
+
+/** The files --auth adds: the account module in the server directory, then the framework's account page. */
+function authFiles(framework: FullStackFramework): File[] {
+  const { server } = STARTERS[framework].layoutsDirs;
+  return [
+    { path: `${server}/account.ts`, content: group('auth-shared', 'account.ts') },
+    ...Object.entries(STARTER_FILES[`auth-${framework}`]).map(([path, content]) => ({ path, content })),
+  ];
 }
 
 /** The files --layouts adds: the shared modules in the framework's directories, then its own files (replacing). */
@@ -127,7 +187,6 @@ function layoutsFiles(framework: FullStackFramework): File[] {
   const files: File[] = [
     { path: `${browser}/layout.ts`, content: shared('layout.ts') },
     { path: `${browser}/live-edit.ts`, content: shared('live-edit.ts') },
-    { path: `${server}/editor-auth.ts`, content: shared('editor-auth.ts') },
     { path: `${server}/edit-proxy.ts`, content: shared('edit-proxy.ts') },
   ];
   if (server !== browser) files.push({ path: `${server}/layout.ts`, content: shared('layout.ts') });
@@ -209,7 +268,8 @@ function packageJson(o: StarterOptions): string {
       engine = '>=22.23.4';
       break;
   }
-  if (o.layouts) dependencies.push(sdk('layouts'), sdk('auth'), sdk('write'), sdk('query'));
+  if (o.layouts || o.auth) dependencies.push(sdk('auth'));
+  if (o.layouts) dependencies.push(sdk('layouts'), sdk('write'), sdk('query'));
   scripts.push(['codegen', starterCodegenCommand(o)], ['codegen:api', CODEGEN_API_SCRIPT]);
   if (o.aiTools) {
     dependencies.push(sdk('ai-tools'), sdk('query'));
@@ -273,7 +333,7 @@ ${o.framework === 'nuxt' ? `# Optional: the key that signs the preview cookie (a
 EXPONENTIAL_PREVIEW_SECRET=
 ` : ''}${o.framework === 'astro' ? `# The node whose content /archive lists (the content collection \`section\`, read at build time); default 2.
 EXPONENTIAL_SECTION_ID=
-` : ''}${o.layouts ? LAYOUTS_ENV_EXAMPLE(STARTERS[o.framework].devUrl) : ''}
+` : ''}${o.layouts || o.auth ? SIGN_IN_ENV_EXAMPLE(o, STARTERS[o.framework].devUrl) : ''}
 # Not read by the app: \`${'npm run codegen'}\` takes a key of a signed-in user from EXPONENTIAL_API_KEY in the shell
 # (EXPONENTIAL_API_KEY=expk_... npm run codegen). Keep that key out of this file.
 `;
@@ -285,17 +345,21 @@ EXPONENTIAL_URL=${o.url}
 EXPONENTIAL_SITEACCESS=${o.siteaccess}
 EXPONENTIAL_READ_KEY=
 EXPONENTIAL_WEBHOOK_SECRET=
-${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts ? `APP_URL=${STARTERS[o.framework].devUrl}
+${o.framework === 'nuxt' ? 'EXPONENTIAL_PREVIEW_SECRET=\n' : ''}${o.framework === 'astro' ? 'EXPONENTIAL_SECTION_ID=\n' : ''}${o.layouts || o.auth ? `APP_URL=${STARTERS[o.framework].devUrl}
 EXPONENTIAL_OAUTH_CLIENT_ID=
 EXPONENTIAL_OAUTH_CLIENT_SECRET=
 AUTH_SECRET=
+` : ''}${o.auth ? `EXPONENTIAL_SOCIAL_PROVIDERS=
+EXPONENTIAL_OIDC_ISSUER=
+EXPONENTIAL_OIDC_CLIENT_ID=
+EXPONENTIAL_OIDC_CLIENT_SECRET=
 ` : ''}`;
 }
 
-function LAYOUTS_ENV_EXAMPLE(devUrl: string): string {
+function SIGN_IN_ENV_EXAMPLE(o: StarterOptions, devUrl: string): string {
+  const uses = [o.layouts ? 'the live edit pages (/exp-edit/...)' : '', o.auth ? 'the account page (/account)' : ''].filter(Boolean).join(' and ');
   return `
-# --layouts: the editor sign-in of the live edit pages (/exp-edit/...). Until all four are set, /auth/* and
-# /exp-edit answer 503; the published pages and their layouts work without them.
+# The sign-in through the site's web form, for ${uses}. Until all four are set, /auth/* answers 503${o.layouts ? ' (and\n# /exp-edit too)' : ''}; the published pages work without them.${o.framework === 'astro' ? '\n# Astro also reads APP_URL at build time: it is the only host Astro trusts (security.allowedDomains).' : ''}
 # The address of this app as the browser sees it (https; http only on localhost). The site redirects editors back to
 # APP_URL/auth/callback.
 APP_URL=${devUrl}
@@ -306,7 +370,15 @@ EXPONENTIAL_OAUTH_CLIENT_SECRET=
 # The key of the encrypted session cookie: random, at least 32 characters (openssl rand -base64 48). A new one in
 # front, comma-free, signs everyone out.
 AUTH_SECRET=
-`;
+${o.auth ? `# --auth: the social providers the site has switched on (sevenx_authentication_2fa), comma-separated: google,github.
+# Their buttons start the site's own social sign-in (user2fa/oauth/<provider>), which ends signed in to the site.
+EXPONENTIAL_SOCIAL_PROVIDERS=
+# Optional: an external OpenID Connect provider (Keycloak, Microsoft Entra, Google ...): its https issuer, and the
+# client registered there with APP_URL/auth/oidc/callback. It signs a person in to this app only, not to Exponential.
+EXPONENTIAL_OIDC_ISSUER=
+EXPONENTIAL_OIDC_CLIENT_ID=
+EXPONENTIAL_OIDC_CLIENT_SECRET=
+` : ''}`;
 }
 
 const TSCONFIG_AI = `${JSON.stringify(
@@ -402,35 +474,85 @@ src/exponential/blocks.tsx          the block components, the registry and Layou
 src/app/exp-edit/[[...path]]/page.tsx  the live edit of a page's layout, for signed-in editors (private, no-store)
 src/exponential/live-edit-view.tsx  the edit page in the browser: the overlay, the live store
 src/exponential/live-edit.ts        the <exp-live-edit> overlay, drafts and Publish, writing through /api/exp-edit
-src/app/api/exp-edit/route.ts       the write proxy: adds the editor's token on the server
-src/app/auth/[...auth]/route.ts     the editor sign-in (@exponentialcms/auth/server): login, callback, logout, session
-src/exponential/editor-auth.ts      the sign-in's settings; editor.ts: it and the proxy from the environment
-src/proxy.ts                        also sends visitors of /exp-edit who are not signed in to /auth/login`,
+src/app/api/exp-edit/route.ts       the write proxy: adds the editor's token on the server`,
   nuxt: `server/exponential/layout.ts        the layout of a page (fetchLayout of @exponentialcms/layouts), read by /api/page
 app/components/ExpLayout.vue        the block components, the registry and the layout view
 app/pages/exp-edit/[...path].vue    the live edit of a page's layout, for signed-in editors (private, no-store)
 app/exponential/live-edit.ts        the <exp-live-edit> overlay, drafts and Publish, writing through /api/exp-edit
 server/api/exp-edit.post.ts         the write proxy: adds the editor's token on the server
-server/api/exp-edit-layout.get.ts   the layout of the edit page, for signed-in editors only
-server/routes/auth/[...].ts         the editor sign-in (@exponentialcms/auth/server): login, callback, logout, session
-server/middleware/exp-edit.ts       sends visitors of /exp-edit who are not signed in to /auth/login
-server/exponential/editor-auth.ts   the sign-in's settings; editor.ts: it and the proxy from the environment`,
+server/api/exp-edit-layout.get.ts   the layout of the edit page, for signed-in editors only`,
   sveltekit: `src/lib/exponential/layout.ts       the layout of a page (fetchLayout of @exponentialcms/layouts) and its item fields
 src/lib/Layout.svelte, Block.svelte the layout view and the block components (src/lib/blocks.ts: the registry)
 src/routes/exp-edit/[...path]/      the live edit of a page's layout, for signed-in editors (private, no-store)
 src/lib/exponential/live-edit.ts    the <exp-live-edit> overlay, drafts and Publish, writing through /api/exp-edit
-src/routes/api/exp-edit/+server.ts  the write proxy: adds the editor's token on the server
-src/hooks.server.ts                 also: the editor sign-in (/auth/*) and the sign-in check of /exp-edit
-src/lib/server/editor-auth.ts       the sign-in's settings; editor.ts: it and the proxy from the environment`,
+src/routes/api/exp-edit/+server.ts  the write proxy: adds the editor's token on the server`,
   astro: `src/exponential/layout.ts           the layout of a page (fetchLayout of @exponentialcms/layouts) and its item fields
 src/components/ExpLayout.astro, ExpBlock.astro  the layout view and the block components (src/exponential/blocks.ts: the registry)
 src/pages/exp-edit/[...path].astro  the live edit of a page's layout, for signed-in editors (private, no-store)
 src/exponential/live-edit.ts        the <exp-live-edit> overlay, drafts and Publish, writing through /api/exp-edit
 src/pages/api/exp-edit.ts           the write proxy: adds the editor's token on the server
-src/pages/auth/[...auth].ts         the editor sign-in (@exponentialcms/auth/server): login, callback, logout, session
-src/middleware.ts                   sends visitors of /exp-edit who are not signed in to /auth/login
-src/exponential/editor-auth.ts      the sign-in's settings; editor.ts: it and the proxy from the environment`,
+src/middleware.ts                   sends visitors of /exp-edit who are not signed in to /auth/login`,
 };
+
+/** The sign-in (--layouts or --auth), for the README. */
+const SESSION_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/auth/[...auth]/route.ts     the sign-in (@exponentialcms/auth/server): login, callback, logout, session
+src/exponential/editor-auth.ts      the sign-in's settings; session.ts: it from the environment
+src/proxy.ts                        also: the session of the pages that need one (private, no-store)`,
+  nuxt: `server/routes/auth/[...].ts         the sign-in (@exponentialcms/auth/server): login, callback, logout, session
+server/middleware/session.ts        the session of the pages that need one (private, no-store)
+server/exponential/editor-auth.ts   the sign-in's settings; session.ts: it from the environment`,
+  sveltekit: `src/hooks.server.ts                 also: the sign-in (/auth/*) and the session of the pages that need one
+src/lib/server/editor-auth.ts       the sign-in's settings; session.ts: it from the environment`,
+  astro: `src/pages/auth/[...auth].ts         the sign-in (@exponentialcms/auth/server): login, callback, logout, session
+src/exponential/editor-auth.ts      the sign-in's settings; session.ts: it from the environment
+astro.config.mjs                    also: APP_URL as the only host Astro trusts (appSecurity of @exponentialcms/astro)`,
+};
+
+/** What --auth adds, for the README. */
+const AUTH_LAYOUT: Readonly<Record<FullStackFramework, string>> = {
+  next: `src/app/account/page.tsx           the account page: who is signed in, sign-in and sign-out, the site's account pages
+src/exponential/account.ts          its data (currentUser with the user's token), social sign-in, the external OIDC sign-in`,
+  nuxt: `app/pages/account.vue               the account page: who is signed in, sign-in and sign-out, the site's account pages
+server/api/account.get.ts           its data (currentUser with the user's token; no token leaves the server)
+server/exponential/account.ts       the account module: links, social sign-in, the external OIDC sign-in`,
+  sveltekit: `src/routes/account/                 the account page: who is signed in, sign-in and sign-out, the site's account pages
+src/lib/server/account.ts           its data (currentUser with the user's token), social sign-in, the external OIDC sign-in`,
+  astro: `src/pages/account.astro             the account page: who is signed in, sign-in and sign-out, the site's account pages
+src/exponential/account.ts          its data (currentUser with the user's token), social sign-in, the external OIDC sign-in`,
+};
+
+function authReadme(o: StarterOptions): string {
+  const spec = STARTERS[o.framework];
+  return `## Sign-in and the account page
+
+\`/account\` shows who is signed in, asked from the site (GraphQL \`currentUser\`) with the user's own token on this
+server, and a sign-in and a sign-out button. Everything a password or a second factor touches stays on the
+**site's own pages**: the sign-in goes through the site's web form (two-step sign-in and passkeys happen there, never
+through the API), and the account page links to the site's registration, password reset, password change, two-step
+sign-in, passkey and session pages (\`accountLinks()\` of @exponentialcms/auth). No password or one-time code passes
+through this app. After registering on the site, a person signs in again here.
+
+Register this app in Exponential (Setup, oAuth admin) with \`APP_URL/auth/callback\` as its end point, and set
+\`APP_URL\`, \`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\` and \`AUTH_SECRET\` in \`${spec.envFile}\`.
+The tokens stay in an encrypted HttpOnly cookie on this server.
+
+- **Social sign-in through the site**: list the providers the site has switched on in
+  \`EXPONENTIAL_SOCIAL_PROVIDERS\` (\`google,github\`). Each button goes to \`/auth/login?provider=<key>\`, which sends
+  the browser to the site's \`user2fa/oauth/<key>\` page; the person ends signed in to the site with one account and
+  its two-step sign-in, and comes back here signed in.
+- **An external OpenID Connect provider** (optional): \`EXPONENTIAL_OIDC_ISSUER\`, \`EXPONENTIAL_OIDC_CLIENT_ID\` and
+  \`EXPONENTIAL_OIDC_CLIENT_SECRET\`, with \`APP_URL/auth/oidc/callback\` registered there. The provider is discovered
+  (its issuer must match), and every id_token is checked (signature, issuer, audience, expiry, nonce). It signs a
+  person in to this app only, in a separate cookie: it does not sign them in to Exponential.
+
+What waits for the kernel: Exponential as an OpenID Connect provider (discovery, JWKS, id_token, UserInfo), a list
+of the site's social providers, registration that ends signed in (\`prompt=create\`), and token revocation on
+sign-out. Until then the account page asks \`currentUser\`, the providers come from the environment, and sign-out
+clears this app's session (the site's own session ends at its sign-out page).
+
+`;
+}
 
 function layoutsReadme(o: StarterOptions): string {
   const spec = STARTERS[o.framework];
@@ -507,7 +629,7 @@ The site is set in \`${spec.envFile}\`; every variable is explained in \`.env.ex
 ## What is where
 
 \`\`\`text
-${LAYOUT[o.framework]}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}
+${LAYOUT[o.framework]}${o.layouts || o.auth ? `\n${SESSION_LAYOUT[o.framework]}` : ''}${o.layouts ? `\n${LAYOUTS_LAYOUT[o.framework]}` : ''}${o.auth ? `\n${AUTH_LAYOUT[o.framework]}` : ''}
 \`\`\`
 
 ## The types of your site (codegen)
@@ -552,7 +674,7 @@ on localhost).
 (\`EXPONENTIAL_PREVIEW_SECRET\`, or derived from the webhook secret): \`/api/page\` bypasses its cache only for a signed
 token, so a made-up cookie gets the cached page and costs no request to the site.
 ` : ''}
-${o.layouts ? layoutsReadme(o) : ''}## Security
+${o.layouts ? layoutsReadme(o) : ''}${o.auth ? authReadme(o) : ''}## Security
 
 - **Keys stay on the server.** The pages are rendered on the server; the browser talks to this app only, never to
   Exponential with a key. None of the variables has a public prefix, so no build puts one into the browser bundle.

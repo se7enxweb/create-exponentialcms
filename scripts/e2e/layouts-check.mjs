@@ -13,6 +13,8 @@ export function oauthOptions(base) {
   return {
     clients: [{ clientId: 'e2e-app', clientSecret: 'e2e-app-secret-not-a-real-one', redirectUris: [`${base}/auth/callback`] }],
     users: [{ login: 'editor', password: 'e2e-editor-password', userId: 14 }],
+    // the site's social sign-in (user2fa/oauth/<provider>) for --auth
+    social: { google: 'editor' },
   };
 }
 
@@ -26,7 +28,7 @@ export function oauthEnv(base) {
   };
 }
 
-class Jar {
+export class Jar {
   #cookies = new Map();
   take(headers) {
     for (const line of headers.getSetCookie?.() ?? []) {
@@ -47,7 +49,7 @@ class Jar {
   }
 }
 
-const isPrivate = (headers) => /private/.test(headers.get('cache-control') ?? '') && /no-store/.test(headers.get('cache-control') ?? '');
+export const isPrivate = (headers) => /private/.test(headers.get('cache-control') ?? '') && /no-store/.test(headers.get('cache-control') ?? '');
 
 export async function checkLayouts({ base, mockUrl, check, get, graphql, live }) {
   const home = await get('/');

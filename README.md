@@ -100,6 +100,7 @@ Run it without options to be asked; every question is also a flag, so CI runs it
 | `--webhooks` | react, vue: `server/revalidate.ts`, a webhook receiver that purges a CDN by cache tag (the starters always have `/api/revalidate`) | [webhooks](docs/options/webhooks.md) |
 | `--ai-tools` | `ai/tools.ts`: the read tools of `@exponentialcms/ai-tools` for AI agents | [ai-tools](docs/options/ai-tools.md) |
 | `--layouts` | next, nuxt, sveltekit, astro: Exponential Layouts (a page's zones and blocks) and live edit for signed-in editors: drafts without a reload, a Publish button, the editor sign-in through the site's web form | [layouts](docs/options/layouts.md) ([de](docs/de/options/layouts.md)) |
+| `--auth` | next, nuxt, sveltekit, astro: sign-in for everyone through the site's web form, an `/account` page, social sign-in through the site, links to the site's registration, password reset, two-step sign-in and passkey pages, an optional external OpenID Connect provider | [auth](docs/options/auth.md) ([de](docs/de/options/auth.md)) |
 | `--package-manager npm\|pnpm\|yarn\|bun` | the install and the commands shown (default: the one that started it) | [package manager](docs/options/package-manager.md) |
 | `--sdk-source npm\|github` | the @exponentialcms packages from npm (default) or pinned GitHub commits | [sdk source](docs/options/sdk-source.md) |
 | `--install`, `--no-install` | install the dependencies (asked; no with `--yes`) | [target](docs/options/target.md) |
