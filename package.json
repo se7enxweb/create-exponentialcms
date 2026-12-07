@@ -55,6 +55,8 @@
     "pretest": "node scripts/clean.mjs build-test && tsc -p tsconfig.test.json",
     "test": "node scripts/run-tests.mjs build-test/test",
     "embed": "node scripts/embed-templates.mjs",
+    "docs:api": "node scripts/api-docs.mjs",
+    "docs:check": "node scripts/api-docs.mjs --check",
     "e2e": "bash scripts/e2e.sh",
     "e2e:live": "bash scripts/e2e.sh --live",
     "prepare": "npm run build",

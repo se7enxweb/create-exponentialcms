@@ -53,6 +53,7 @@ export const ADMIN_PASSWORD_FILE = 'var/log/initial-admin-password';
 /** The kernel guide to API keys and public read keys. */
 export const API_KEYS_GUIDE = 'https://github.com/se7enxweb/exponential/blob/main/doc/eng-us/guides/api-keys.md';
 
+/** The help text of `create-exponentialcms server`, printed by `--help` and after a wrong option. */
 export const SERVER_USAGE = `Usage: create-exponentialcms server [options]
 
 Starts Exponential 6 in a container on http://localhost:<port>, switches the GraphQL API on and prints
