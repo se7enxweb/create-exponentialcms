@@ -22,9 +22,18 @@ test('the copy-paste commands work before the npm release', async () => {
     }
     assert.doesNotMatch(text, /Anonymous Users|frontend-reader|#v1\.0\.0/, file);
   }
-  for (const file of ['README.md', 'docs/getting-started.md', 'docs/hello-world-snippet.md', 'docs/options/server.md']) {
+  for (const file of ['docs/getting-started.md', 'docs/hello-world-snippet.md', 'docs/options/server.md']) {
     const text = (await docs()).find(([f]) => f === file)?.[1] ?? '';
     assert.match(text, /npx github:se7enxweb\/create-exponentialcms server/, file);
+  }
+  // The README shows the npm commands; until the release a note under Install (removed by the release commit) says
+  // to run the GitHub copy with --sdk-source github instead.
+  const readme = (await docs()).find(([f]) => f === 'README.md')?.[1] ?? '';
+  assert.match(readme, /npm create exponentialcms@latest -- server/);
+  const note = /^> Not on npm yet\b[^\n]*(?:\n>[^\n]*)*/m.exec(readme)?.[0] ?? '';
+  if (note) {
+    assert.match(note, /npx github:se7enxweb\/create-exponentialcms/);
+    assert.match(note, /--sdk-source github/);
   }
 });
 

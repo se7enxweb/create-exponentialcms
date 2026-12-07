@@ -1,24 +1,36 @@
 # create-exponentialcms
 
-[![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml) [![License: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later](https://img.shields.io/badge/license-MIT%20OR%20LGPL--2.1--or--later%20OR%20GPL--2.0--or--later-blue)](LICENSING.md) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
+[![CI](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/create-exponentialcms/actions/workflows/live.yml) [![License: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later](https://img.shields.io/badge/license-MIT%20OR%20LGPL--2.1--or--later%20OR%20GPL--2.0--or--later-blue)](LICENSING.md)
 
 Start a front end on the [Exponential CMS](https://github.com/se7enxweb/exponential) in five minutes: a React or Vue
 app on Vite and TypeScript that renders a typed query in about ten lines, full-stack starters for **Next.js, Nuxt,
 SvelteKit and Astro** (server rendering, cache tags, a webhook route, draft previews, the generated types of your
 site), and one command that runs Exponential 6 with Velocity in a container for them to read.
 
-> Status: 1.0.0, not published yet; use `--sdk-source github` until the packages are on npm.
+## Install
 
-## 5-minute Hello World
+Nothing to install: `npm create` fetches the newest version each time.
 
-You need Node 20.19 or later (22.12+ recommended) and Docker (or Podman).
+```sh
+npm create exponentialcms@latest my-site
+```
+
+`pnpm create exponentialcms`, `yarn create exponentialcms` and `bun create exponentialcms` work the same way, and
+the app then uses that package manager. You need Node 20.19 or later (22.12+ recommended); the local Exponential
+container needs Docker (or Podman).
+
+> Not on npm yet: until the first npm release, run `npx github:se7enxweb/create-exponentialcms` instead of
+> `npm create exponentialcms@latest --` and add `--sdk-source github`, which takes the @exponentialcms packages from
+> pinned GitHub commits.
+
+## Quick start: a 5-minute Hello World
 
 ```sh
 # 1. Exponential 6 with Velocity on http://localhost:8080, the GraphQL API switched on
-npx github:se7enxweb/create-exponentialcms server
+npm create exponentialcms@latest -- server
 
 # 2. A React app that reads it (or --framework vue)
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
+npm create exponentialcms@latest -- my-site --framework react --url http://localhost:8080 --siteaccess site --yes
 
 # 3. Run it
 cd my-site
@@ -30,9 +42,7 @@ Open **http://localhost:5173**. You see the name of the site's front page as a h
 below it as a list (on a fresh container: the front page and its folders). Change the query in `src/App.tsx`
 (`src/App.vue`) and the page reloads.
 
-After the npm release the same works as `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`
-(no `--sdk-source github`). The first start of the container installs the
-site and takes a minute or two; the command waits and prints the lines for `.env.local`. The administration is on
+The first start of the container installs the site and takes a minute or two; the command waits and prints the lines for `.env.local`. The administration is on
 http://localhost:8080/admin, user `admin`; the generated password is in the container:
 `docker exec exponential-dev cat var/log/initial-admin-password` (the command never prints it).
 
@@ -76,7 +86,7 @@ More detail, React and Vue side by side, and troubleshooting: [docs/getting-star
   the draft pages are sent `private, no-store`; `/api/preview/exit` leaves.
 
 ```sh
-EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+EXPONENTIAL_API_KEY=expk_... npm create exponentialcms@latest -- my-site --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
 ```
 
 | Starter | Framework | Cache | Guide |
@@ -86,7 +96,7 @@ EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site 
 | `sveltekit` | SvelteKit 3, Svelte 5 | `Cache-Tag` from the handle hooks | [docs/frameworks/sveltekit.md](docs/frameworks/sveltekit.md) |
 | `astro` | Astro 7 | `Cache-Tag`; a content loader collection at build | [docs/frameworks/astro.md](docs/frameworks/astro.md) |
 
-## Options
+## Options and configuration
 
 Run it without options to be asked; every question is also a flag, so CI runs it without a terminal.
 
@@ -103,15 +113,34 @@ Run it without options to be asked; every question is also a flag, so CI runs it
 | `--auth` | next, nuxt, sveltekit, astro: sign-in for everyone through the site's web form, an `/account` page, social sign-in through the site, links to the site's registration, password reset, two-step sign-in and passkey pages, an optional external OpenID Connect provider | [auth](docs/options/auth.md) ([de](docs/de/options/auth.md)) |
 | `--forms` | next, nuxt, sveltekit, astro: the forms of the site's pages (`feedback_form`) from the API contract, posted to the app's `/api/exp-form` (CSRF token, Origin check, size limit, per-visitor limit, honeypot); only the fields the site shows, never a hidden one | [forms](docs/options/forms.md) ([de](docs/de/options/forms.md)) |
 | `--realtime` | next, nuxt, sveltekit, astro: the live events of the signed-in user on `/live`, the site's event stream proxied by the app's `/api/exp-live` with the user's token added on the server (never in the browser), unbuffered; one user never sees another's events | [realtime](docs/options/realtime.md) ([de](docs/de/options/realtime.md)) |
-| `--commerce` | next, nuxt, sveltekit, astro: the list price and an "Add to basket" form on product pages, a private `/basket` whose token stays on the server (an HttpOnly, Secure, SameSite cookie holds only an id), checkout 303 to the payment provider's hosted page (no card data in the app); a signed-in customer's own prices from the site, never from a request (the kernel's API contract, #420 and #422; B2B has no kernel PR) | [commerce](docs/options/commerce.md) ([de](docs/de/options/commerce.md)) |
+| `--commerce` | next, nuxt, sveltekit, astro: the list price and an "Add to basket" form on product pages, a private `/basket` whose token stays on the server (an HttpOnly, Secure, SameSite cookie holds only an id), checkout 303 to the payment provider's hosted page (no card data in the app); a signed-in customer's own prices from the site, never from a request (the feature set `commerce` of Exponential 6.0.15 or later; B2B is not in Exponential yet) | [commerce](docs/options/commerce.md) ([de](docs/de/options/commerce.md)) |
 | `--package-manager npm\|pnpm\|yarn\|bun` | the install and the commands shown (default: the one that started it) | [package manager](docs/options/package-manager.md) |
 | `--sdk-source npm\|github` | the @exponentialcms packages from npm (default) or pinned GitHub commits | [sdk source](docs/options/sdk-source.md) |
 | `--install`, `--no-install` | install the dependencies (asked; no with `--yes`) | [target](docs/options/target.md) |
 | `--yes`, `-y` | take the defaults, ask nothing | |
 | `server [...]` | Exponential 6 in a container: `--engine velocity\|apache`, `--port`, `--key-public`, `--admin-key`, `--dry-run` ... | [server](docs/options/server.md) |
 
-Exit codes: 0 done; 1 a step after writing failed (install, codegen; the message says what to run); 2 a wrong command
-line or a target that cannot be written (nothing written).
+The generated app is configured by its `.env.local` (written from `--url`, `--siteaccess` and the options above;
+`.env.example` lists every variable with a comment), so the same app moves between sites without a new scaffold.
+
+### Errors and exit codes
+
+| Exit code | Meaning | What was written |
+|---|---|---|
+| 0 | done | the app |
+| 1 | a step after writing failed: the install or codegen; the message names the command to run again | the app, without that step |
+| 2 | a wrong command line (`UsageError`), or a target that cannot be written: not empty, a symbolic link, a file outside it (`TargetError`) | nothing |
+
+`server` exits 2 on a wrong option and 1 when the container engine is missing or not running, a container step
+fails, or the GraphQL API does not answer after one restart; the message says which and what to look at. A key
+it could not make is only a warning. It never prints the administrator password, and a key it makes is shown once.
+
+## API reference
+
+The command is the interface; its reference is the option table above and the pages in [docs/options/](docs/options).
+The same steps are exported as a library for tools and tests (`renderProject`, `runCreate`, `parseCreateArgs`,
+`STARTERS` ...): [docs/api-reference.md](docs/api-reference.md), generated from the TSDoc comments of `src/` and
+checked in CI.
 
 ## What you get
 
@@ -184,6 +213,24 @@ out of date).
 `npm run e2e` needs network access to GitHub; `EXPONENTIAL_MOCK_SPEC` overrides where `@exponentialcms/mock` comes
 from. `npm run e2e:live` does the same against `EXPONENTIAL_LIVE_URL` (anonymous reads; `EXPONENTIAL_LIVE_KEY` for
 codegen).
+
+## Related packages
+
+The apps use these packages; each has its own README and API reference:
+
+- [@exponentialcms/client](https://github.com/se7enxweb/exponentialcms-client#readme): the GraphQL client every app uses
+- [@exponentialcms/react](https://github.com/se7enxweb/exponentialcms-react#readme), [@exponentialcms/vue](https://github.com/se7enxweb/exponentialcms-vue#readme): the single-page apps
+- [@exponentialcms/next](https://github.com/se7enxweb/exponentialcms-next#readme), [@exponentialcms/nuxt](https://github.com/se7enxweb/exponentialcms-nuxt#readme), [@exponentialcms/sveltekit](https://github.com/se7enxweb/exponentialcms-sveltekit#readme), [@exponentialcms/astro](https://github.com/se7enxweb/exponentialcms-astro#readme): the starters
+- [@exponentialcms/codegen](https://github.com/se7enxweb/exponentialcms-codegen#readme): `npm run codegen`
+- [@exponentialcms/ai-tools](https://github.com/se7enxweb/exponentialcms-ai-tools#readme), [@exponentialcms/layouts](https://github.com/se7enxweb/exponentialcms-layouts#readme), [@exponentialcms/auth](https://github.com/se7enxweb/exponentialcms-auth#readme), [@exponentialcms/forms](https://github.com/se7enxweb/exponentialcms-forms#readme), [@exponentialcms/realtime](https://github.com/se7enxweb/exponentialcms-realtime#readme), [@exponentialcms/commerce](https://github.com/se7enxweb/exponentialcms-commerce#readme): the options
+- [@exponentialcms/mock](https://github.com/se7enxweb/exponentialcms-mock#readme): the site the end-to-end tests run against
+
+## Documentation
+
+- This package: [docs/getting-started.md](docs/getting-started.md), [docs/options/](docs/options), [docs/frameworks/](docs/frameworks)
+- Exponential itself, its GraphQL API and API keys: [github.com/se7enxweb/exponential](https://github.com/se7enxweb/exponential)
+  and [exponential.earth](https://exponential.earth)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md); changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 

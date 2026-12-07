@@ -5,6 +5,15 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Updated: The README follows the standard of every @exponentialcms package: install with `npm create
+  exponentialcms@latest`, a quick start, options and configuration, the exit codes, the API reference, related
+  packages and the Exponential documentation. The note on how to run it before the npm release goes away with the
+  release.
+- Added: docs/api-reference.md, the library exports generated from their TSDoc comments (`npm run docs:api`); CI
+  fails when it and the source disagree (`npm run docs:check`).
+- Updated: The docs, comments and messages of `--commerce`, `--forms` and `--realtime` name the Exponential release
+  that has the feature set (6.0.15 or later, `[ApiOperationSettings] EnabledSetList[]=<set>` in rest.ini) instead
+  of kernel pull requests.
 - Updated: The license expression is `MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later`, in that order everywhere.
   LICENSING.md explains the choice, the texts are in the root (LICENSE-*) and in LICENSES/ with REUSE.toml, so
   GitHub and npm both detect the licenses.

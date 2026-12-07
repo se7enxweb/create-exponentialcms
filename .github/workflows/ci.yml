@@ -12,6 +12,8 @@ permissions:
 jobs:
   check:
     uses: se7enxweb/exponentialcms-ci/.github/workflows/package-ci.yml@main
+    with:
+      gates-blocking: true
 
   e2e:
     # Every template: scaffolded with --sdk-source github, installed, type-checked and built. The single-page apps
