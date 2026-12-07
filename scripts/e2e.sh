@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end test of create-exponentialcms: scaffolds apps with the built command into .e2e/ (ignored by git),
-# installs them with --sdk-source github and runs their typecheck and build. The single-page apps (react, vue) render
+# installs them (--sdk-source github, or E2E_SDK_SOURCE=npm) and runs their typecheck and build. The single-page apps (react, vue) render
 # their own entry in a DOM against a site; the full-stack starters (next, nuxt, sveltekit, astro) start their
 # production server against a site and are checked over HTTP: pages, 404, the webhook route, previews
 # (scripts/e2e/server-check.mjs).
@@ -23,13 +23,15 @@
 #                           /api/exp-live: unbuffered, refused without a session, one user's events never another's);
 #                           next-commerce ...: with --commerce (prices, an anonymous basket whose token stays on the
 #                           server, checkout 303 to the hosted payment page, two customers with their own discount
-#                           prices of the API contract (B2B has no kernel PR), the refusals of the basket and checkout
+#                           prices of the API contract (B2B is not in Exponential yet), the refusals of the basket and checkout
 #                           routes).
 #                           Nuxt and Astro need Node 22.23 or 24.
 #   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
 #                           codegen:api (default: the pinned commit; CI also runs github:se7enxweb/exponentialcms-api#main
 #                           so every feature set added there is generated and type-checked)
+#   E2E_SDK_SOURCE          github (default: the pinned commits) or npm: the packages from the registry npm is set to
+#                           (npm_config_registry), e.g. a local Verdaccio holding the release packs
 #   E2E_WORK                the work directory (default .e2e)
 #   E2E_REUSE=1             keep installed apps of an earlier run: only the template files are written again
 set -euo pipefail
@@ -42,6 +44,9 @@ mock_commit=b2669f589f560380ca9d157d375551df61121177
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
 mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site
+# where the apps take the @exponentialcms packages from: pinned GitHub commits, or npm (the registry npm is set to)
+sdk_source="${E2E_SDK_SOURCE:-github}"
+case "$sdk_source" in github|npm) ;; *) echo "FAIL: E2E_SDK_SOURCE must be github or npm" >&2; exit 2 ;; esac
 
 if [ "$mode" = live ]; then
   if [ -z "${EXPONENTIAL_LIVE_URL:-}" ]; then
@@ -129,7 +134,7 @@ for app in $apps; do
   dir="$work/$app"
   full_stack=no
   case "$framework" in next|nuxt|sveltekit|astro) full_stack=yes ;; react|vue) ;; *) fail "unknown app $app" ;; esac
-  flags=(--framework "$framework" --url "$url" --sdk-source github --package-manager npm --yes)
+  flags=(--framework "$framework" --url "$url" --sdk-source "$sdk_source" --package-manager npm --yes)
   [ -n "$siteaccess" ] && flags+=(--siteaccess "$siteaccess")
   if [ "$full_stack" = yes ]; then
     # codegen runs against the site when there is a key (the mock's; a live run's EXPONENTIAL_LIVE_KEY)
