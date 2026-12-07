@@ -11,9 +11,9 @@ form on product pages, a basket page (`/basket`) and checkout on the payment pro
 npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --commerce --url http://localhost:8080 --yes
 ```
 
-The site needs the shop on its API contract: the feature set `commerce` of the kernel PRs se7enxweb/exponential#420
-(products and prices, the customer's own orders) and #422 (baskets with signed tokens, checkout through the shop's
-operations to the payment gateway's https page), switched on with `rest.ini [ApiOperationSettings]
+The site needs the shop on its API contract: the feature set `commerce` of Exponential 6.0.15 or later (products and
+prices, the customer's own orders, baskets with signed tokens, checkout through the shop's operations to the payment
+gateway's https page), switched on with `rest.ini [ApiOperationSettings]
 EnabledSetList[]=commerce`. `@exponentialcms/commerce` speaks it through the typed operations of
 `@exponentialcms/api` (both are dependencies of the app). Without it no price and no basket form is shown, and the
 basket page says the shop is not available. The app reads a product's main node over GraphQL (the contract addresses
@@ -31,7 +31,7 @@ session's token, and the site decides the prices from that user. Nothing in a re
 a price, a total, a discount, a customer group or a price list in a request (400), and nothing in a query or a header
 changes them. The basket page shows the customer's own prices.
 
-**Business customers (B2B): no kernel PR.** Company accounts, customer price lists, order approval and quotes are
+**Business customers (B2B): not in Exponential yet.** Company accounts, customer price lists, order approval and quotes are
 neither in the kernel nor in the API contract. The basket page names a company and its price list only on a site
 that offers them (the GraphQL proposal of `@exponentialcms/commerce`, `createGraphQLCommerceClient`); on the contract
 it shows none.
@@ -91,13 +91,13 @@ never because a browser comes back. An order that needs no payment here (no paym
 | `COMMERCE_LOCALE` | the locale prices are written in (default `en-GB`) |
 | `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET` | the sign-in (see [--layouts](layouts.md)) |
 
-## What waits for the kernel
+## What the site needs
 
-The shop on the API comes with the kernel PRs se7enxweb/exponential#420 (feature set `commerce`: products and prices,
-the customer's own orders) and #422 (baskets with signed tokens, checkout to the gateway's https page, the wish list),
-which `@exponentialcms/commerce` speaks. Until they are on Exponential's main branch the e2e runs against
-@exponentialcms/mock (option `commerce`, the same operations and problems), and the live job checks the refusals and
-that a site without the shop shows no price (PENDING #420 and #422). Companies and price lists (B2B) have no kernel PR.
+The feature set `commerce` of Exponential 6.0.15 or later (products and prices, the customer's own orders, baskets with
+signed tokens, checkout to the gateway's https page, the wish list), which `@exponentialcms/commerce` speaks, switched
+on with `rest.ini [ApiOperationSettings] EnabledSetList[]=commerce`. The e2e runs the whole way against
+@exponentialcms/mock (option `commerce`, the same operations and problems); the live job checks the refusals and that a
+site without the shop switched on shows no price. Companies and price lists (B2B) are not in Exponential yet.
 
 ## Tests
 

@@ -59,13 +59,12 @@ declares it for one recipient (`'recipient' => true`): only that user hears it, 
 `events.feed`, never another user, and no webhook carries it. The recipient is never a field of the event. Leave the
 variable empty for a site without that kind: the site would refuse the whole subscription.
 
-## What waits for the kernel
+## What the site needs
 
-Recipient-only event kinds and `notification.created` come with the kernel PR se7enxweb/exponential#441
-(`headless-notifications-stream`), not on Exponential's main branch yet. Until it is (and on the site), leave
-`EXPONENTIAL_LIVE_NOTIFICATIONS` empty; the site then sends the events every signed-in user may read. The e2e runs the
-per-user way against @exponentialcms/mock (`mock.notify(userId, ...)`, the kind as #441 declares it), and the live
-job checks the page and the refusals only (PENDING #441).
+Recipient-only event kinds and `notification.created` come with the feature set `notifications` of Exponential
+6.0.15 or later. For a site without it, leave `EXPONENTIAL_LIVE_NOTIFICATIONS` empty; the site then sends the events
+every signed-in user may read. The e2e runs the per-user way against @exponentialcms/mock (`mock.notify(userId, ...)`,
+the kind as Exponential declares it), and the live job checks the page and the refusals.
 
 ## Tests
 

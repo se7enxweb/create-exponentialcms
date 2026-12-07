@@ -85,7 +85,7 @@ const env = {
   ...(values.auth ? authEnv() : {}),
   ...(values.auth && !live ? oidcEnv(mock.url) : {}),
   ...(values.forms ? { APP_URL: base, ...formsEnv() } : {}),
-  // the mock has the kind notification.created of se7enxweb/exponential#441; a live site gets it with that PR
+  // the mock has the kind notification.created; a live site has it with the feature set notifications switched on
   ...(values.realtime && !live ? { EXPONENTIAL_LIVE_NOTIFICATIONS: 'true' } : {}),
   ...(values.commerce ? { APP_URL: base, ...commerceEnv() } : {}),
 };

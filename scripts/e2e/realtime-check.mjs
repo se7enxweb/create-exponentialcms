@@ -4,8 +4,8 @@
 // the headers of an unbuffered stream (text/event-stream, no-store, X-Accel-Buffering: no) and no token anywhere; the
 // site opened with each user's own token; an event for everyone reaches both; a recipient-only event reaches its
 // recipient only, never the other user: a notification (notification.created with id, type, source, reference, as
-// se7enxweb/exponential#441 declares it; EXPONENTIAL_LIVE_NOTIFICATIONS=true) and no recipient field in it; a reconnect
-// with Last-Event-ID resumes after the last event seen. A live run checks the page and the refusals only (PENDING #441).
+// Exponential's feature set notifications declares it; EXPONENTIAL_LIVE_NOTIFICATIONS=true) and no recipient field in
+// it; a reconnect with Last-Event-ID resumes after the last event seen. A live run checks the page and the refusals.
 import { URLSearchParams } from 'node:url';
 import { TextDecoder } from 'node:util';
 import { Jar } from './layouts-check.mjs';

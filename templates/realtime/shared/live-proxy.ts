@@ -7,7 +7,7 @@
 // sees another user's events. Only this app's own pages may open it (Sec-Fetch-Site, Origin), only with a session.
 //
 // EXPONENTIAL_LIVE_NOTIFICATIONS=true adds the user's own notifications: the kind notification.created of the feature
-// set notifications (se7enxweb/exponential#441; recipient-only, fields id, type, source, reference). Leave it off for a
+// set notifications (Exponential 6.0.15 or later; recipient-only, fields id, type, source, reference). Leave it off for a
 // site without that kind, which would refuse the whole subscription.
 //
 // Unbuffered output: the answer has `X-Accel-Buffering: no` and `Cache-Control: no-store`. A proxy in front of this app
@@ -50,7 +50,7 @@ export interface LiveProxyOptions {
   siteaccess?: string | undefined;
   /** The address of this app (APP_URL): a request with an Origin must come from it. */
   appUrl: string;
-  /** Subscribe to the user's notifications too (EXPONENTIAL_LIVE_NOTIFICATIONS; the site needs #441). */
+  /** Subscribe to the user's notifications too (EXPONENTIAL_LIVE_NOTIFICATIONS; the site needs the feature set notifications). */
   notifications?: boolean | undefined;
   fetch?: typeof fetch;
 }

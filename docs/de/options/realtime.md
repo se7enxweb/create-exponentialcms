@@ -59,13 +59,13 @@ deklariert sie für einen Empfänger (`'recipient' => true`): nur dieser Benutze
 des Ereignisses. Lassen Sie die Variable für eine Site ohne diese Art leer: die Site würde das ganze Abonnement
 ablehnen.
 
-## Was auf den Kernel wartet
+## Was die Site braucht
 
-Ereignisarten nur für einen Empfänger und `notification.created` kommen mit dem Kernel-PR se7enxweb/exponential#441
-(`headless-notifications-stream`), noch nicht auf dem main-Branch von Exponential. Bis er dort (und auf der Site) ist,
-lassen Sie `EXPONENTIAL_LIVE_NOTIFICATIONS` leer; die Site sendet dann die Ereignisse, die jeder angemeldete Benutzer
-lesen darf. Der e2e-Test prüft den Weg pro Benutzer gegen @exponentialcms/mock (`mock.notify(userId, ...)`, die Art
-so, wie #441 sie deklariert); der Live-Job prüft nur die Seite und die Ablehnungen (PENDING #441).
+Ereignisarten nur für einen Empfänger und `notification.created` kommen mit dem Funktionsumfang `notifications` von
+Exponential 6.0.15 oder neuer. Für eine Site ohne ihn lassen Sie `EXPONENTIAL_LIVE_NOTIFICATIONS` leer; die Site sendet
+dann die Ereignisse, die jeder angemeldete Benutzer lesen darf. Der e2e-Test prüft den Weg pro Benutzer gegen
+@exponentialcms/mock (`mock.notify(userId, ...)`, die Art so, wie Exponential sie deklariert); der Live-Job prüft die
+Seite und die Ablehnungen.
 
 ## Tests
 

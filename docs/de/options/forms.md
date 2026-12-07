@@ -11,8 +11,8 @@ Funktioniert allein oder zusammen mit `--layouts` und `--auth`; eine Anmeldung i
 npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --forms --url http://localhost:8080 --yes
 ```
 
-Die Site braucht den Funktionsumfang `forms` des API-Vertrags (`[ApiOperationSettings] EnabledSetList[]=forms`;
-se7enxweb/exponential#419). Ohne ihn antwortet die Site auf die Definition mit 404, und es wird kein Formular gezeigt.
+Die Site braucht den Funktionsumfang `forms` des API-Vertrags, Exponential 6.0.15 oder neuer
+(`rest.ini [ApiOperationSettings] EnabledSetList[]=forms`). Ohne ihn antwortet die Site auf die Definition mit 404, und es wird kein Formular gezeigt.
 
 ## Was eine Seite zeigt
 
@@ -84,12 +84,11 @@ laden Sie die Seite neu“). Der Status in der Adresse der Seite enthält Codes,
 | `EXPONENTIAL_HIDDEN_FIELDS` | Felder, die nie gezeigt werden, zusätzlich zur Liste der Site |
 | `FORMS_RATE_LIMIT`, `FORMS_RATE_WINDOW` | die Grenze je Besucher (Standard 5 in 600 Sekunden) |
 
-## Was auf den Kernel wartet
+## Was die Site braucht
 
-Der Funktionsumfang `forms` (se7enxweb/exponential#419): `formsDefinition` mit `apiSubmittable`, `formsSubmit` mit
-seinen Ablehnungen (409 `not_api_submittable` und `already_submitted`, 422 `invalid` und `unknown_field`; der
-korrigierte Vertrag ist @exponentialcms/api dab502b). Solange er nicht im Hauptzweig der Site ist, wird kein
-Formular gezeigt. Der Starter sendet so oder so nie ein verborgenes Feld: Er sendet nur die Felder der Definition.
+Der Funktionsumfang `forms` von Exponential 6.0.15 oder neuer: `formsDefinition` mit `apiSubmittable`, `formsSubmit`
+mit seinen Ablehnungen (409 `not_api_submittable` und `already_submitted`, 422 `invalid` und `unknown_field`). Auf
+einer Site ohne eingeschalteten Funktionsumfang wird kein Formular gezeigt. Der Starter sendet so oder so nie ein verborgenes Feld: Er sendet nur die Felder der Definition.
 
 Der End-to-End-Test läuft gegen `@exponentialcms/mock` mit der Option `forms` (ein Empfänger, den die Site verbirgt)
 und zwei Feedback-Formularen: das Formular von `/contact` (die Felder der Definition, nie der Empfänger, das Token,
@@ -99,4 +98,4 @@ Site ein Pflichtfeld verbirgt, dessen Seite dann kein Formular zeigt), eine gesp
 zweimal einmal gespeichert, eine ungültige E-Mail-Adresse mit `exp_fields=email:INVALID_EMAIL` und nichts
 gespeichert, ein ausgefüllter Honeypot mit `sent` und nichts gespeichert, ein gesendeter `recipient`, der die Site nie
 erreicht, und die Grenze je Besucher. Der Live-Job prüft, dass andere Seiten kein Formular zeigen und die Route einen
-Versand ohne Token ablehnt; der Rest wartet auf #419 auf der Demo-Site.
+Versand ohne Token ablehnt.

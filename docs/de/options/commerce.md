@@ -12,9 +12,9 @@ Kunden seine eigenen Preise gibt.
 npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --commerce --url http://localhost:8080 --yes
 ```
 
-Die Site braucht den Shop in ihrem API-Vertrag: das Feature-Set `commerce` der Kernel-PRs se7enxweb/exponential#420
-(Produkte und Preise, die eigenen Bestellungen des Kunden) und #422 (Warenkörbe mit signierten Tokens, Checkout über
-die Operationen des Shops zur https-Seite des Zahlungs-Gateways), eingeschaltet mit `rest.ini [ApiOperationSettings]
+Die Site braucht den Shop in ihrem API-Vertrag: das Feature-Set `commerce` von Exponential 6.0.15 oder neuer
+(Produkte und Preise, die eigenen Bestellungen des Kunden, Warenkörbe mit signierten Tokens, Checkout über die
+Operationen des Shops zur https-Seite des Zahlungs-Gateways), eingeschaltet mit `rest.ini [ApiOperationSettings]
 EnabledSetList[]=commerce`. `@exponentialcms/commerce` spricht es über die typisierten Operationen von
 `@exponentialcms/api` (beide sind Abhängigkeiten der App). Ohne das Set wird kein Preis und kein Warenkorbformular
 gezeigt, und die Warenkorbseite sagt, dass der Shop nicht verfügbar ist. Den Hauptknoten eines Produkts liest die App
@@ -34,7 +34,7 @@ wählt sie: die Routen lehnen einen Preis, eine Summe, einen Rabatt, eine Kunden
 Anfrage ab (400), und nichts in einer Query oder einem Header ändert sie. Die Warenkorbseite zeigt die eigenen Preise
 des Kunden.
 
-**Geschäftskunden (B2B): kein Kernel-PR.** Firmenkonten, Kundenpreislisten, Freigaben und Angebote gibt es weder im
+**Geschäftskunden (B2B): noch nicht in Exponential.** Firmenkonten, Kundenpreislisten, Freigaben und Angebote gibt es weder im
 Kernel noch im API-Vertrag. Die Warenkorbseite nennt eine Firma und ihre Preisliste nur bei einer Site, die sie
 anbietet (der GraphQL-Vorschlag von `@exponentialcms/commerce`, `createGraphQLCommerceClient`); im Vertrag zeigt sie
 keine.
@@ -99,14 +99,14 @@ zurückkommt. Eine Bestellung, die hier keine Zahlung braucht (kein Zahlungs-Wor
 | `COMMERCE_LOCALE` | die Sprache, in der Preise geschrieben werden (Standard `en-GB`) |
 | `APP_URL`, `EXPONENTIAL_OAUTH_CLIENT_ID`, `EXPONENTIAL_OAUTH_CLIENT_SECRET`, `AUTH_SECRET` | die Anmeldung (siehe [--layouts](layouts.md)) |
 
-## Was auf den Kernel wartet
+## Was die Site braucht
 
-Der Shop in der API kommt mit den Kernel-PRs se7enxweb/exponential#420 (Feature-Set `commerce`: Produkte und Preise,
-die eigenen Bestellungen des Kunden) und #422 (Warenkörbe mit signierten Tokens, Checkout zur https-Seite des Gateways,
-die Merkliste), die `@exponentialcms/commerce` spricht. Bis sie auf dem main-Branch von Exponential sind, läuft der
-e2e-Test gegen @exponentialcms/mock (Option `commerce`, dieselben Operationen und Probleme), und der Live-Job prüft
-die Ablehnungen und dass eine Site ohne Shop keinen Preis zeigt (PENDING #420 und #422). Firmen und Preislisten
-(B2B) haben keinen Kernel-PR.
+Das Feature-Set `commerce` von Exponential 6.0.15 oder neuer (Produkte und Preise, die eigenen Bestellungen des
+Kunden, Warenkörbe mit signierten Tokens, Checkout zur https-Seite des Gateways, die Merkliste), das
+`@exponentialcms/commerce` spricht, eingeschaltet mit `rest.ini [ApiOperationSettings] EnabledSetList[]=commerce`. Der
+e2e-Test prüft den ganzen Weg gegen @exponentialcms/mock (Option `commerce`, dieselben Operationen und Probleme); der
+Live-Job prüft die Ablehnungen und dass eine Site ohne eingeschalteten Shop keinen Preis zeigt. Firmen und
+Preislisten (B2B) gibt es in Exponential noch nicht.
 
 ## Tests
 

@@ -1,13 +1,13 @@
 // The checks of --commerce against the mock site (scripts/e2e/server-check.mjs runs them with --commerce; the mock's
-// option commerce: the feature set commerce of the kernel's API contract, kernel PRs #420 and #422): the list price
+// option commerce: the feature set commerce of the API contract of Exponential 6.0.15 or later): the list price
 // and the "add to basket" form of a product page, none on other pages; the refusals of /api/exp-basket and
 // /api/exp-checkout (GET 405, another Origin 403, no or a wrong CSRF token 403, too large 413, a price or a customer
 // group in the request 400) with nothing sent to the site; an anonymous basket: the cookie (HttpOnly, Secure,
 // SameSite), the basket page private, the basket token (X-Exponential-Basket) never in a page, a cookie or the
 // JavaScript; a quantity changed; checkout answers 303 to the hosted payment page and the site has the order, no card
 // field anywhere; two signed-in customers get the two prices of their discount rules, and neither can choose a group
-// or a price through the request. Company price lists (B2B) have no kernel PR: the basket names no company. A live
-// run checks the refusals and that a site without the shop API shows no price (PENDING #420 and #422 on main).
+// or a price through the request. Company price lists (B2B) are not in Exponential yet: the basket names no company. A
+// live run checks the refusals and that a site without the shop API switched on shows no price.
 import { URLSearchParams } from 'node:url';
 import { Jar, isPrivate } from './layouts-check.mjs';
 import { MEMBER, signIn } from './realtime-check.mjs';
@@ -155,8 +155,8 @@ export async function checkCommerce({ base, check, get, live, mock }) {
   const after = await get('/basket', { Cookie: jar.header() });
   check('commerce: the basket is empty after checkout', !/data-exp-line=/.test(after.text));
 
-  // two customers, two prices from the site's discount rules, from the session only (company price lists, B2B, have
-  // no kernel PR: no company is shown)
+  // two customers, two prices from the site's discount rules, from the session only (company price lists, B2B, are
+  // not in Exponential yet: no company is shown)
   const editor = await signIn(base, 'editor', 'e2e-editor-password');
   const member = await signIn(base, MEMBER.login, MEMBER.password);
   check('commerce: two customers signed in', editor.ok && member.ok);
@@ -170,7 +170,7 @@ export async function checkCommerce({ base, check, get, live, mock }) {
     // a group or a price list in the query of the page changes nothing
     const basket = await get(`/basket?customer_group=gold&priceList=gold&group=gold`, { Cookie: who.jar.header() });
     prices[name] = attrOf(basket.text, 'data-exp-unit-net');
-    check(`commerce: ${name}: no company (B2B has no kernel PR)`, attrOf(basket.text, 'data-exp-company') === undefined, attrOf(basket.text, 'data-exp-company') ?? 'none');
+    check(`commerce: ${name}: no company (B2B is not in Exponential yet)`, attrOf(basket.text, 'data-exp-company') === undefined, attrOf(basket.text, 'data-exp-company') ?? 'none');
     check(`commerce: ${name}: the unit price ${net} net after the discount rule`, prices[name] === net && attrOf(basket.text, 'data-exp-price-source') === 'PRICE', `${prices[name]} ${attrOf(basket.text, 'data-exp-price-source')}`);
     const tampered = await add({ customer_group: 'gold', priceList: 'gold' }, { cookie: who.jar.header() });
     check(`commerce: ${name}: a group in the request 400`, tampered.status === 400, String(tampered.status));

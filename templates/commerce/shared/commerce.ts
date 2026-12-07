@@ -1,5 +1,5 @@
 // The shop of this app (--commerce, server only): prices, the basket and the checkout through the kernel's API
-// contract, the feature set `commerce` (se7enxweb/exponential#420 and #422), with @exponentialcms/commerce over the
+// contract, the feature set `commerce` (Exponential 6.0.15 or later), with @exponentialcms/commerce over the
 // typed operations of @exponentialcms/api. On a site without the set no price and no basket form is shown, and the
 // routes answer the basket page with exp_basket=error.
 //
@@ -11,7 +11,7 @@
 //
 // Prices. Every price comes from the site: the browser sends content ids, quantities and item ids, never a price, a
 // total, a discount or a customer group. A signed-in customer gets the discount the SITE's discount rules give the
-// session's user; nothing in a request can choose it. Company price lists (B2B) have no kernel PR: the basket page
+// session's user; nothing in a request can choose it. Company price lists (B2B) are not in Exponential yet: the basket page
 // names a company only on a site that offers one. A product page shows the list price (anonymous, cached with the
 // page); the basket page shows the customer's own prices, private and never cached.
 //
@@ -163,7 +163,7 @@ function shopOf(env: CommerceEnv, auth?: AuthStrategy): CommerceClient {
   });
 }
 
-/** The company of a signed-in business customer, or null: B2B has no kernel PR, so a site without it has none. */
+/** The company of a signed-in business customer, or null: B2B is not in Exponential yet, so a site without it has none. */
 async function companyOf(user: CommerceClient): Promise<{ name: string; priceList: string | null } | null> {
   try {
     const company = await user.company();

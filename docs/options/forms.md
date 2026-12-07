@@ -11,8 +11,8 @@ and `--auth`; it needs no sign-in.
 npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --forms --url http://localhost:8080 --yes
 ```
 
-The site needs the feature set `forms` of the API contract (`[ApiOperationSettings] EnabledSetList[]=forms`;
-se7enxweb/exponential#419). Without it the site answers the definition with 404 and no form is shown.
+The site needs the feature set `forms` of the API contract, Exponential 6.0.15 or later
+(`rest.ini [ApiOperationSettings] EnabledSetList[]=forms`). Without it the site answers the definition with 404 and no form is shown.
 
 ## What a page shows
 
@@ -78,12 +78,12 @@ status in the page's address carries codes, never a value.
 | `EXPONENTIAL_HIDDEN_FIELDS` | fields never shown, besides the site's own list |
 | `FORMS_RATE_LIMIT`, `FORMS_RATE_WINDOW` | the per-visitor limit (default 5 per 600 seconds) |
 
-## What waits for the kernel
+## What the site needs
 
-The feature set `forms` (se7enxweb/exponential#419): `formsDefinition` with `apiSubmittable`, `formsSubmit` with its
-refusals (409 `not_api_submittable` and `already_submitted`, 422 `invalid` and `unknown_field`; the fixed contract is
-@exponentialcms/api dab502b). Until it is on the site's main branch no form is shown. The
-starter never sends a hidden field either way: it sends the definition's fields only.
+The feature set `forms` of Exponential 6.0.15 or later: `formsDefinition` with `apiSubmittable`, `formsSubmit` with its
+refusals (409 `not_api_submittable` and `already_submitted`, 422 `invalid` and `unknown_field`). On a site without the
+set switched on no form is shown. The starter never sends a hidden field either way: it sends the definition's fields
+only.
 
 The end-to-end test runs against `@exponentialcms/mock` with the option `forms` (a recipient the site hides) and two
 feedback forms: the form of `/contact` (the definition's fields, never the recipient, the token, the hidden honeypot),
@@ -92,4 +92,4 @@ over 64 KiB 413, JSON 415, an unknown form 404, and 409 after the site hides a r
 no form), a submission stored, the same values twice stored once, an invalid e-mail answered
 `exp_fields=email:INVALID_EMAIL` with nothing stored, a filled honeypot answered `sent` with nothing stored, a posted
 `recipient` never forwarded to the site, and the per-visitor limit. The live job checks that other pages show no form
-and that the route refuses a post without a token; the rest waits for #419 on the demo site.
+and that the route refuses a post without a token.

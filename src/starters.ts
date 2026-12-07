@@ -501,7 +501,7 @@ EXPONENTIAL_OIDC_ISSUER=
 EXPONENTIAL_OIDC_CLIENT_ID=
 EXPONENTIAL_OIDC_CLIENT_SECRET=
 ` : ''}${o.realtime ? `# --realtime: true adds the user's own notifications to /live (the kind notification.created of the feature set
-# notifications, se7enxweb/exponential#441). Empty for a site without it: the site would refuse the subscription.
+# notifications, Exponential 6.0.15 or later). Empty for a site without it: the site would refuse the subscription.
 EXPONENTIAL_LIVE_NOTIFICATIONS=
 ` : ''}`;
 }
@@ -690,10 +690,8 @@ user's events. Without a session the route answers 401, to another site 403. It 
 sends to its recipient alone, never to another user or a webhook. Leave it empty for a site without that kind: the
 site would refuse the whole subscription.
 
-What waits for the kernel: recipient-only event kinds and \`notification.created\` come with se7enxweb/exponential#441
-(\`headless-notifications-stream\`), not on Exponential's main branch yet; until then leave
-\`EXPONENTIAL_LIVE_NOTIFICATIONS\` empty, and the e2e of this starter runs the per-user way against
-@exponentialcms/mock only.
+What the site needs: recipient-only event kinds and \`notification.created\` come with the feature set
+\`notifications\` of Exponential 6.0.15 or later; for a site without it leave \`EXPONENTIAL_LIVE_NOTIFICATIONS\` empty.
 
 `;
 }
@@ -727,7 +725,7 @@ function commerceReadme(o: StarterOptions): string {
 
 A page of a product class (\`product\`, or the classes in \`EXPONENTIAL_PRODUCT_CLASSES\`) shows its list price and an
 "Add to basket" form; \`/basket\` shows the basket and the checkout. Everything goes through the kernel's API
-contract, the feature set \`commerce\` (se7enxweb/exponential#420 and #422, switched on with \`rest.ini
+contract, the feature set \`commerce\` (Exponential 6.0.15 or later, switched on with \`rest.ini
 [ApiOperationSettings] EnabledSetList[]=commerce\`), with @exponentialcms/commerce and @exponentialcms/api: on a site
 without it no price and no basket form is shown.
 
@@ -738,7 +736,7 @@ without it no price and no basket form is shown.
 - **Prices come from the site.** The forms send content ids, quantities and item ids, never a price, a total, a
   discount or a customer group: the routes refuse every field they do not name (400). A signed-in customer gets the
   discount the site's discount rules give the session's user; nothing in a request can choose it. Company price lists
-  (B2B) have no kernel PR. The product page shows the list price (the same for everyone, cached with the page); the basket page shows the
+  (B2B) are not in Exponential yet. The product page shows the list price (the same for everyone, cached with the page); the basket page shows the
   customer's own prices and is private, never cached.
 - **The routes** \`/api/exp-basket\` and \`/api/exp-checkout\` take POST only (405), from \`APP_URL\` only (403), a form
   body (415) of at most 16 KiB (413) and a CSRF token (403): the "Add to basket" form of a cached product page carries
@@ -755,10 +753,8 @@ without it no price and no basket form is shown.
 Set \`COMMERCE_SECRET\` and \`EXPONENTIAL_PAYMENT_HOSTS\` in \`${spec.envFile}\`; the sign-in (\`APP_URL\`,
 \`EXPONENTIAL_OAUTH_CLIENT_ID\`, \`EXPONENTIAL_OAUTH_CLIENT_SECRET\`, \`AUTH_SECRET\`) gives signed-in customers their prices.
 
-What waits for the kernel: the shop on the API comes with the kernel PRs se7enxweb/exponential#420 (products and
-prices, feature set \`commerce\`) and #422 (baskets with signed tokens, checkout to the gateway's https page). Until
-they are on Exponential's main branch the e2e of this starter runs against @exponentialcms/mock (option
-\`commerce\`, the same operations and problems) only. Companies and price lists (B2B) have no kernel PR.
+What the site needs: the feature set \`commerce\` of Exponential 6.0.15 or later (products and prices, baskets with
+signed tokens, checkout to the gateway's https page). Companies and price lists (B2B) are not in Exponential yet.
 
 `;
 }
@@ -807,8 +803,8 @@ one server process: an app on several instances needs a shared store. Set \`APP_
 The per-visitor limit counts the first \`X-Forwarded-For\` address (a Next.js route has no socket address): run the
 app behind a proxy that sets it.` : ''}
 
-What waits for the kernel (se7enxweb/exponential#419, the feature set \`forms\`): until it is on the site's main
-branch, a site answers the definition with 404 and no form is shown.
+What the site needs: the feature set \`forms\` of Exponential 6.0.15 or later (\`rest.ini [ApiOperationSettings]
+EnabledSetList[]=forms\`); without it a site answers the definition with 404 and no form is shown.
 
 `;
 }

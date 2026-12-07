@@ -307,7 +307,7 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
       assert.match(proxy, /Authorization: `Bearer \$\{session\.tokens\.accessToken\}`/);
       assert.match(proxy, /options\.notifications \? LIVE_SUBSCRIPTION_WITH_NOTIFICATIONS : LIVE_SUBSCRIPTION;/, 'the subscription is fixed on the server');
       assert.match(proxy, /query: subscription\.document/);
-      assert.match(proxy, /extraKinds: \['mutation', 'notification\.created'\]/, 'notification.created of se7enxweb/exponential#441');
+      assert.match(proxy, /extraKinds: \['mutation', 'notification\.created'\]/, 'notification.created of the feature set notifications');
       assert.match(proxy, /' data \{ name value values \} \} \}'/, 'the fields of a notification');
       assert.ok(files.some((f) => /notifications: notificationsOn\(/.test(f.content)), `${framework}: EXPONENTIAL_LIVE_NOTIFICATIONS read on the server`);
       const feed = file(files, `${spec.layoutsDirs.browser}/live-feed.ts`);
@@ -317,7 +317,7 @@ test('every starter: --realtime adds the stream proxy, the feed and /live, with 
       for (const name of ['APP_URL', 'EXPONENTIAL_OAUTH_CLIENT_ID', 'EXPONENTIAL_OAUTH_CLIENT_SECRET', 'AUTH_SECRET', 'EXPONENTIAL_LIVE_NOTIFICATIONS']) {
         assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
       }
-      assert.match(file(files, 'README.md'), /se7enxweb\/exponential#441/);
+      assert.match(file(files, 'README.md'), /feature set\s+`notifications` of Exponential 6\.0\.15 or later/);
       assert.match(file(files, 'README.md'), /## Live events[\s\S]*X-Accel-Buffering: no[\s\S]*output_buffering/);
     }
   }
@@ -365,7 +365,7 @@ test('every starter: --commerce adds the basket and checkout routes, the price v
         assert.equal((env.match(new RegExp(`^${name}=`, 'gm')) ?? []).length, 1, `${framework}: ${name} once in .env.example`);
         assert.match(file(files, spec.envFile), new RegExp(`^${name}=`, 'm'), `${framework}: ${name} in ${spec.envFile}`);
       }
-      assert.match(file(files, 'README.md'), /## Shop[\s\S]*__Host-exp_basket[\s\S]*never shows, takes or stores card data[\s\S]*se7enxweb\/exponential#420/);
+      assert.match(file(files, 'README.md'), /## Shop[\s\S]*__Host-exp_basket[\s\S]*never shows, takes or stores card data[\s\S]*the feature set `commerce` of Exponential 6\.0\.15 or later/);
     }
   }
   // the session flag: the sign-in files come with --commerce alone

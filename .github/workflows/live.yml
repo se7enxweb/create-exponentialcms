@@ -35,34 +35,30 @@ jobs:
           - apps: astro
             node: 24
           # --layouts against the live site: the pages render (with their layout when the site's API has one) and
-          # /exp-edit is refused without a sign-in. PENDING: the editor's way (sign-in, layout drafts, Publish) runs
-          # against the mock only until the kernel's layout editing API (#412) is on the kernel's main branch and on
-          # the demo; it also needs an OAuth application on the demo.
+          # /exp-edit is refused without a sign-in. The editor's way (sign-in, layout drafts, Publish) runs against the
+          # mock only: it needs an OAuth application for the test app on the live site.
           - apps: next-layouts nuxt-layouts sveltekit-layouts astro-layouts
             node: 24
           # --auth against the live site: the account page signed out (the site's own account pages, no password field
-          # in the app). PENDING: the signed-in way needs an OAuth application for the test app on the demo, and
-          # Exponential as an OpenID Connect provider (discovery, JWKS, id_token: @exponentialcms/auth docs/design.md
-          # section 4) has no kernel PR yet; both run against the mock only until then.
+          # in the app). The signed-in way runs against the mock only: it needs an OAuth application for the test app
+          # on the live site, and Exponential as an OpenID Connect provider (discovery, JWKS, id_token:
+          # @exponentialcms/auth docs/design.md section 4) is not in Exponential yet.
           - apps: next-auth nuxt-auth sveltekit-auth astro-auth
             node: 24
           # --forms against the live site: no form on a page of another class, GET /api/exp-form 405, a post without a token
-          # refused. PENDING: the form itself, submissions and the refusals of the site need the feature set forms of
-          # the API contract (se7enxweb/exponential#419) on the kernel's main branch and on the demo; until then the
-          # demo answers the definition with 404 and no form is shown, and the whole way runs against the mock only.
+          # refused. The form itself, submissions and the refusals of the site need the feature set forms switched on on
+          # the live site (Exponential 6.0.15 or later); the whole way runs against the mock.
           - apps: next-forms nuxt-forms sveltekit-forms astro-forms
             node: 24
           # --realtime against the live site: the page /live and the refusals of /api/exp-live (no session, another
-          # site, another method). PENDING se7enxweb/exponential#441: the signed-in streams and the recipient-only kind
-          # notification.created (EXPONENTIAL_LIVE_NOTIFICATIONS) need it on the kernel's main branch and on the demo;
-          # until then the streams of two users run against the mock only.
+          # site, another method). The signed-in streams of two users and the recipient-only kind notification.created
+          # (EXPONENTIAL_LIVE_NOTIFICATIONS) need signed-in test users on the live site: they run against the mock.
           - apps: next-realtime nuxt-realtime sveltekit-realtime astro-realtime
             node: 24
           # --commerce against the live site: no price on a page, /basket private, the refusals of /api/exp-basket and
-          # /api/exp-checkout (GET, no token). PENDING the kernel shop on main: products and prices
-          # (se7enxweb/exponential#420), baskets with tokens and checkout to the gateway's hosted page (#422), the API
-          # contract @exponentialcms/commerce speaks; companies and price lists (B2B) have no kernel PR. Until then
-          # prices, the basket and checkout run against the mock only.
+          # /api/exp-checkout (GET, no token). Prices, the basket and checkout need the feature set commerce switched on
+          # on the live site and a payment gateway: they run against the mock. Companies and price lists (B2B) are not
+          # in Exponential yet.
           - apps: next-commerce nuxt-commerce sveltekit-commerce astro-commerce
             node: 24
     env:

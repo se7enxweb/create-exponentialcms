@@ -6,7 +6,7 @@
 // answered with the field's code and no value, a filled honeypot answered "sent" with nothing
 // stored, a recipient value posted by a visitor never forwarded to the site, the same values twice sent once, and the
 // per-visitor limit. A live run checks that a page without a form shows none and that the route refuses a post
-// without a token (the feature set forms needs se7enxweb/exponential#419 on the site).
+// without a token (the form itself needs the feature set forms switched on on the site).
 import { createHmac } from 'node:crypto';
 import { URLSearchParams } from 'node:url';
 
