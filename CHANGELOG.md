@@ -5,6 +5,8 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Updated: `VERSION` (and `--version`) is read from package.json, so the release changes the version in one place
+  only; a version written into package.json by hand no longer fails the tests.
 - Added: `E2E_SDK_SOURCE=npm` makes the end-to-end test install the @exponentialcms packages from the registry npm
   is set to, so the release packs can be checked from a local registry before they are published.
 - Updated: The README follows the standard of every @exponentialcms package: install with `npm create

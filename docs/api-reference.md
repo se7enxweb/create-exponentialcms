@@ -1102,10 +1102,10 @@ interface StarterSpec {
 
 *constant*, from `src/version.ts`
 
-The version of create-exponentialcms (kept equal to package.json by a test).
+The version of create-exponentialcms, read from its package.json, so a release changes the version in one place.
 
 ```ts declaration
-const VERSION: "1.0.0";
+const VERSION: string;
 ```
 
 ## `src/write.ts`
