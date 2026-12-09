@@ -1,6 +1,6 @@
 {
   "name": "create-exponentialcms",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Scaffolds an app on the Exponential CMS: a React or Vue (Vite) SPA that renders a typed query in about ten lines, or a full-stack Next.js, Nuxt, SvelteKit or Astro starter with codegen, cache-tag webhooks and draft previews; and starts Exponential 6 with Velocity in a container for local development.",
   "keywords": [
     "exponential",
