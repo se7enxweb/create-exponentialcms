@@ -26,7 +26,8 @@
 #                           prices of the API contract (B2B is not in Exponential yet), the refusals of the basket and checkout
 #                           routes).
 #                           Nuxt and Astro need Node 22.23 or 24.
-#   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub)
+#   EXPONENTIAL_MOCK_SPEC   where @exponentialcms/mock comes from (default: its pinned commit on GitHub, or ^1.0.3
+#                           from npm with E2E_SDK_SOURCE=npm; the client of the harness follows E2E_SDK_SOURCE too)
 #   EXPONENTIAL_API_SPEC    where the apps take @exponentialcms/api (its reference OpenAPI document) from for
 #                           codegen:api (default: the pinned commit; CI also runs github:se7enxweb/exponentialcms-api#main
 #                           so every feature set added there is generated and type-checked)
@@ -42,11 +43,18 @@ mode=mock
 [ "${1:-}" = --live ] && mode=live
 mock_commit=b2669f589f560380ca9d157d375551df61121177
 client_commit=$(grep -o "client: '[0-9a-f]*'" "$root/src/sdk.ts" | grep -o '[0-9a-f]\{40\}')
-mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
 siteaccess=site
 # where the apps take the @exponentialcms packages from: pinned GitHub commits, or npm (the registry npm is set to)
 sdk_source="${E2E_SDK_SOURCE:-github}"
 case "$sdk_source" in github|npm) ;; *) echo "FAIL: E2E_SDK_SOURCE must be github or npm" >&2; exit 2 ;; esac
+# the harness takes the mock and the client from the same source as the apps
+if [ "$sdk_source" = npm ]; then
+  mock_spec="${EXPONENTIAL_MOCK_SPEC:-^1.0.3}"
+  client_spec="^1.0.0"
+else
+  mock_spec="${EXPONENTIAL_MOCK_SPEC:-github:se7enxweb/exponentialcms-mock#$mock_commit}"
+  client_spec="github:se7enxweb/exponentialcms-client#$client_commit"
+fi
 
 if [ "$mode" = live ]; then
   if [ -z "${EXPONENTIAL_LIVE_URL:-}" ]; then
@@ -94,7 +102,7 @@ step "harness: happy-dom, @exponentialcms/mock from $mock_spec"
 harness="$work/harness"
 mkdir -p "$harness"
 # the mock serves the site of a mock run and signs the webhooks of every run (a live one too)
-extra=", \"@exponentialcms/mock\": \"$mock_spec\", \"@exponentialcms/client\": \"github:se7enxweb/exponentialcms-client#$client_commit\""
+extra=", \"@exponentialcms/mock\": \"$mock_spec\", \"@exponentialcms/client\": \"$client_spec\""
 cat > "$harness/package.json" <<EOF
 { "name": "e2e-harness", "private": true, "type": "module",
   "dependencies": { "@happy-dom/global-registrator": "^21.0.4"$extra } }
