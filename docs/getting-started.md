@@ -4,8 +4,6 @@ The golden path of the Exponential TypeScript SDK in detail: Exponential 6 in a 
 Vite, and a typed query on the page; then the full-stack starters for Next.js, Nuxt, SvelteKit and Astro. Every
 command here is meant to be copied as it is.
 
-> Status: 1.0.0, not published yet; use `--sdk-source github` until the packages are on npm.
-
 ## What you need
 
 - **Node.js 20.19 or later** (22.12+ recommended; Vite 8 needs one of these). `node --version` shows it.
@@ -16,7 +14,7 @@ command here is meant to be copied as it is.
 ## Step 1: Exponential 6 in a container
 
 ```sh
-npx github:se7enxweb/create-exponentialcms server
+npm create exponentialcms@latest -- server
 ```
 
 What it does, in order:
@@ -46,17 +44,16 @@ them: [options/server.md](options/server.md).
 React:
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
+npm create exponentialcms@latest -- my-site --framework react --url http://localhost:8080 --siteaccess site --yes
 ```
 
 Vue:
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework vue --url http://localhost:8080 --siteaccess site --yes
+npm create exponentialcms@latest -- my-site --framework vue --url http://localhost:8080 --siteaccess site --yes
 ```
 
-After the npm release: `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`
-(no `--sdk-source github`). Without `--yes` it asks for what is missing.
+Without `--yes` it asks for what is missing.
 It writes the files and `.env.local` with the site's address; with `--install` it also installs.
 
 ## Step 3: run it
@@ -103,7 +100,7 @@ a cache that a signed webhook purges by tag, and draft previews:
 | `astro` | Astro 7 | `Cache-Tag` for a CDN; a content collection read at build time | http://localhost:4321 | [frameworks/astro.md](frameworks/astro.md) |
 
 ```sh
-EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+EXPONENTIAL_API_KEY=expk_... npm create exponentialcms@latest -- my-site --framework next --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
 cd my-site
 npm run dev
 ```
@@ -120,7 +117,7 @@ newer Node.js versions than the SPAs: Next.js 22+, SvelteKit 22.17+, Nuxt 22.22.
 Anonymous reads are enough for public content. A front end that wants its own rate limit uses a **public read key**:
 
 ```sh
-npx github:se7enxweb/create-exponentialcms server --key-public     # prints VITE_EXPONENTIAL_PUBLIC_KEY=expk_... where the image can
+npm create exponentialcms@latest -- server --key-public     # prints VITE_EXPONENTIAL_PUBLIC_KEY=expk_... where the image can
 ```
 
 The key belongs to a dedicated reader user (content/read, apikey/create, scope graphql:read), never to the anonymous
@@ -140,9 +137,9 @@ the environment of a server or your shell, never in the app.
 | `not found` | no node has the URL alias `''` in that siteaccess | check the siteaccess; try `{ alias: 'about' }` |
 | The container stays `starting` | the first install is still running | `docker logs -f exponential-dev` |
 | `unhealthy` | the install failed | `docker logs --tail 80 exponential-dev`; start over: `docker rm -f exponential-dev` and `docker volume rm exponential-dev-var exponential-dev-override exponential-dev-siteaccess` |
-| `port is already allocated` | another program has 8080 | `npx github:se7enxweb/create-exponentialcms server --port 8081`, and that address in `.env.local` |
+| `port is already allocated` | another program has 8080 | `npm create exponentialcms@latest -- server --port 8081`, and that address in `.env.local` |
 | `is not empty` | the wizard never writes into a directory with files | choose a new directory |
-| `npm install` fails on `@exponentialcms/...` | the packages are not on npm yet | scaffold again with `--sdk-source github` |
+| `npm install` fails on `@exponentialcms/...` | a registry other than npmjs.org without the packages (`npm config get registry`) | install from https://registry.npmjs.org, or mirror the `@exponentialcms` scope |
 | `codegen` fails with `INTROSPECTION_DISABLED` or 401 | a public key or no key | a key of a signed-in user: `--admin-key` of the server command |
 
 ## Next

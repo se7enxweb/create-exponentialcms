@@ -19,10 +19,6 @@ npm create exponentialcms@latest my-site
 the app then uses that package manager. You need Node 20.19 or later (22.12+ recommended); the local Exponential
 container needs Docker (or Podman).
 
-> Not on npm yet: until the first npm release, run `npx github:se7enxweb/create-exponentialcms` instead of
-> `npm create exponentialcms@latest --` and add `--sdk-source github`, which takes the @exponentialcms packages from
-> pinned GitHub commits.
-
 ## Quick start: a 5-minute Hello World
 
 ```sh

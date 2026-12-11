@@ -1,7 +1,7 @@
 # --url and --siteaccess
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --url https://www.example.com --siteaccess site
+npm create exponentialcms@latest -- my-site --url https://www.example.com --siteaccess site
 ```
 
 - `--url`: the site's address, `http://` or `https://`, without a user name, password, query or fragment

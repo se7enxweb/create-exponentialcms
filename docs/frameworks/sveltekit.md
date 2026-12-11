@@ -7,7 +7,7 @@ previews for editors, and the generated TypeScript types of the site's content c
 ## Make it
 
 ```sh
-EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework sveltekit --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+EXPONENTIAL_API_KEY=expk_... npm create exponentialcms@latest -- my-site --framework sveltekit --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
 cd my-site
 npm run dev
 ```

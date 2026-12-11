@@ -8,7 +8,7 @@ an optional external OpenID Connect provider. Adds `@exponentialcms/auth`. Works
 sign-in is added once and serves both.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --auth --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --auth --url http://localhost:8080 --yes
 ```
 
 ## The account page

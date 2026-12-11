@@ -7,7 +7,7 @@ draft previews for editors, and the generated TypeScript types of the site's con
 ## Make it
 
 ```sh
-EXPONENTIAL_API_KEY=expk_... npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework nuxt --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
+EXPONENTIAL_API_KEY=expk_... npm create exponentialcms@latest -- my-site --framework nuxt --url http://localhost:8080 --siteaccess site --key-env EXPONENTIAL_API_KEY --install --yes
 cd my-site
 npm run dev
 ```

@@ -5,6 +5,11 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Updated: Every command in the README, the guides, `--help` and the README of a new app is `npm create
+  exponentialcms@latest -- ...`; the notes on running the GitHub copy with `--sdk-source github` before the npm
+  release are gone. A new app depends on the @exponentialcms packages with `^1.0.2`, the first version on npm.
+- Fixed: `E2E_SDK_SOURCE=npm` installs the harness's `@exponentialcms/mock` and `@exponentialcms/client` from the
+  registry too, so the npm run takes nothing from GitHub (`EXPONENTIAL_MOCK_SPEC` still overrides the mock).
 - Updated: `VERSION` (and `--version`) is read from package.json, so the release changes the version in one place
   only; a version written into package.json by hand no longer fails the tests.
 - Added: `E2E_SDK_SOURCE=npm` makes the end-to-end test install the @exponentialcms packages from the registry npm

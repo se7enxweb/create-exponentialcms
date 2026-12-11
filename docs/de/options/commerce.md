@@ -9,7 +9,7 @@ wie bei `--layouts`, `--auth` und `--realtime`; mit einer davon wird sie einmal 
 Kunden seine eigenen Preise gibt.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --commerce --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --commerce --url http://localhost:8080 --yes
 ```
 
 Die Site braucht den Shop in ihrem API-Vertrag: das Feature-Set `commerce` von Exponential 6.0.15 oder neuer

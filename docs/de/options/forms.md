@@ -8,7 +8,7 @@ eine Route der App. Fügt `@exponentialcms/forms` hinzu, und `@exponentialcms/ap
 Funktioniert allein oder zusammen mit `--layouts` und `--auth`; eine Anmeldung ist nicht nötig.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --forms --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --forms --url http://localhost:8080 --yes
 ```
 
 Die Site braucht den Funktionsumfang `forms` des API-Vertrags, Exponential 6.0.15 oder neuer

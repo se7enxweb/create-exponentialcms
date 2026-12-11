@@ -8,7 +8,7 @@ Kontoseiten der Site und optional einen externen OpenID-Connect-Anbieter. Fügt 
 Funktioniert allein oder zusammen mit `--layouts`; die Anmeldung wird einmal angelegt und dient beiden.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --auth --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --auth --url http://localhost:8080 --yes
 ```
 
 ## Die Kontoseite

@@ -531,7 +531,7 @@ A browser only calls another origin when the site allows it (CORS). For the deve
 php bin/php/console exp:graphql:enable --siteaccess=${o.siteaccess || 'site'} --origin=http://localhost:5173 --apply
 \`\`\`
 
-and the address of the deployed app the same way. A container from \`npx github:se7enxweb/create-exponentialcms server\` allows
+and the address of the deployed app the same way. A container from \`npm create exponentialcms@latest -- server\` allows
 http://localhost:5173 already.`);
   if (o.codegen) {
     parts.push(`

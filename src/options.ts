@@ -350,15 +350,15 @@ Options:
                                a customer's own prices from the site and the session, never from a request
   --package-manager npm|pnpm|yarn|bun   (default: the one that started the wizard)
   --sdk-source npm|github      where the @exponentialcms packages come from (default npm;
-                               github: pinned commits, until the packages are on npm)
+                               github: pinned commits, for testing unreleased code)
   --install / --no-install     install the dependencies (asked; default no with --yes)
   --yes, -y                    take the defaults, ask nothing
   --help, -h                   this text
   --version, -v                the version
 
 Examples:
-  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --yes
-  npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --yes   (after the npm release)
-  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework vue --codegen --key-env EXPONENTIAL_API_KEY --install
-  npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --key-env EXPONENTIAL_API_KEY --install
+  npm create exponentialcms@latest -- my-site --framework react --url http://localhost:8080 --yes
+  npm create exponentialcms@latest -- my-site --framework vue --codegen --key-env EXPONENTIAL_API_KEY --install
+  npm create exponentialcms@latest -- my-site --framework next --key-env EXPONENTIAL_API_KEY --install
+  npm create exponentialcms@latest -- server
 `;

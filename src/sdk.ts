@@ -1,6 +1,6 @@
 /**
- * The SDK packages a new app depends on, and where they come from: the npm registry (the default, once they are
- * published) or pinned commits on GitHub (`--sdk-source github`, until then; CI uses it).
+ * The SDK packages a new app depends on, and where they come from: the npm registry (the default) or pinned commits
+ * on GitHub (`--sdk-source github`, for testing unreleased code; CI uses it).
  */
 
 /** Where the @exponentialcms packages of a new app come from. */
@@ -63,15 +63,15 @@ export const SDK_COMMITS: Readonly<Record<SdkPackage, string>> = {
   commerce: '7ad55556f5a8e20fb730ada0a42ec9b55fd3684c',
 };
 
-/** The npm range of every @exponentialcms package (all are on the 1.x line). */
-export const SDK_RANGE = '^1.0.0';
+/** The npm range of every @exponentialcms package (all are on the 1.x line; 1.0.2 is the first on npm). */
+export const SDK_RANGE = '^1.0.2';
 
 /**
  * The dependency spec of an SDK package for a package.json.
  *
  * @example
  * ```ts
- * sdkSpec('client', 'npm');    // '^1.0.0'
+ * sdkSpec('client', 'npm');    // '^1.0.2'
  * sdkSpec('client', 'github'); // 'github:se7enxweb/exponentialcms-client#52f5c380...'
  * ```
  */

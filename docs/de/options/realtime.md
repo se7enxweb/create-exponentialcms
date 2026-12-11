@@ -8,7 +8,7 @@ hinzufügt. Fügt `@exponentialcms/realtime` und die Anmeldung der App hinzu (`@
 `--layouts` und `--auth`; mit einer davon nur einmal).
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --realtime --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --realtime --url http://localhost:8080 --yes
 ```
 
 ## So funktioniert es

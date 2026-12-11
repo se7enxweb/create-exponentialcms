@@ -200,7 +200,7 @@ test('every starter: current framework versions pinned to ranges, TypeScript 6, 
       for (const name of ['client', 'richtext', framework]) assert.ok(`@exponentialcms/${name}` in pkg.dependencies, `${framework} ${name}`);
       for (const name of ['codegen', 'datatypes']) assert.ok(`@exponentialcms/${name}` in pkg.devDependencies, `${framework} ${name}`);
       for (const [name, spec] of Object.entries(all).filter(([n]) => n.startsWith('@exponentialcms/'))) {
-        if (sdkSource === 'npm') assert.equal(spec, '^1.0.0');
+        if (sdkSource === 'npm') assert.equal(spec, '^1.0.2');
         else assert.equal(spec, `github:se7enxweb/exponentialcms-${name.slice(16)}#${SDK_COMMITS[name.slice(16) as keyof typeof SDK_COMMITS]}`);
       }
       for (const script of ['dev', 'build', 'start', 'typecheck', 'codegen']) assert.ok(pkg.scripts[script], `${framework} ${script}`);

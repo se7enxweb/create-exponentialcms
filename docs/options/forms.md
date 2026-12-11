@@ -8,7 +8,7 @@ Adds `@exponentialcms/forms`, and `@exponentialcms/api` becomes a runtime depend
 and `--auth`; it needs no sign-in.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --forms --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --forms --url http://localhost:8080 --yes
 ```
 
 The site needs the feature set `forms` of the API contract, Exponential 6.0.15 or later

@@ -54,7 +54,7 @@ test('every combination: safe paths, valid package.json, no key, only the public
       const sdk = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([n]) => n.startsWith('@exponentialcms/'));
       assert.ok(sdk.length >= 3);
       for (const [name, spec] of sdk) {
-        if (source === 'npm') assert.equal(spec, '^1.0.0');
+        if (source === 'npm') assert.equal(spec, '^1.0.2');
         else assert.match(spec, new RegExp(`^github:se7enxweb/exponentialcms-${name.slice(16)}#[0-9a-f]{40}$`));
         assert.doesNotMatch(spec, /^file:/);
       }
@@ -147,7 +147,7 @@ test('engines: Node 22.18 when the .ts scripts are included; every enable comman
       }
       assert.doesNotMatch(f.content, /--key-public|Anonymous Users|frontend-reader/, f.path);
     }
-    assert.match(readme, /npx github:se7enxweb\/create-exponentialcms server/);
+    assert.match(readme, /npm create exponentialcms@latest -- server/);
   }
   const noSiteaccess = renderProject({ ...base, siteaccess: '' }).find((f) => f.path === 'README.md')?.content ?? '';
   assert.match(noSiteaccess, /exp:graphql:enable --siteaccess=site --origin/);

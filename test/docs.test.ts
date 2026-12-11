@@ -11,29 +11,26 @@ async function docs(): Promise<[string, string][]> {
   return Promise.all(files.map(async (f) => [f, await readFile(join(root, f), 'utf8')] as [string, string]));
 }
 
-test('the copy-paste commands work before the npm release', async () => {
+test('the copy-paste commands use the npm release', async () => {
   for (const [file, text] of await docs()) {
-    assert.doesNotMatch(text, /npx create-exponentialcms/, `${file}: npx of an unpublished package`);
-    for (const line of text.split('\n').filter((l) => /^(EXPONENTIAL_API_KEY=\S+ )?npx github:se7enxweb\/create-exponentialcms (?!server)/.test(l))) {
-      assert.match(line, /--sdk-source github/, `${file}: ${line}`);
+    assert.doesNotMatch(text, /npx create-exponentialcms/, `${file}: npx instead of npm create`);
+    assert.doesNotMatch(text, /npx github:se7enxweb\/create-exponentialcms/, `${file}: the GitHub copy instead of the npm release`);
+    assert.doesNotMatch(text, /not on npm yet|not published yet|after the npm release|until the packages are on npm/i, `${file}: a note from before the npm release`);
+    // npm passes the wizard's options on only after --
+    for (const line of text.split('\n').filter((l) => /npm create exponentialcms@latest .*\s--[a-z]/.test(l))) {
+      assert.match(line, /npm create exponentialcms@latest -- /, `${file}: ${line}`);
+    }
+    for (const line of text.split('\n').filter((l) => /^(EXPONENTIAL_API_KEY=\S+ )?npm create exponentialcms@latest -- (?!server)/.test(l))) {
+      assert.doesNotMatch(line, /--sdk-source github/, `${file}: ${line}`);
     }
     for (const line of text.split('\n').filter((l) => l.includes('exp:graphql:enable'))) {
       assert.match(line, /--siteaccess=/, `${file}: ${line}`);
     }
     assert.doesNotMatch(text, /Anonymous Users|frontend-reader|#v1\.0\.0/, file);
   }
-  for (const file of ['docs/getting-started.md', 'docs/hello-world-snippet.md', 'docs/options/server.md']) {
+  for (const file of ['docs/getting-started.md', 'docs/hello-world-snippet.md', 'docs/options/server.md', 'README.md']) {
     const text = (await docs()).find(([f]) => f === file)?.[1] ?? '';
-    assert.match(text, /npx github:se7enxweb\/create-exponentialcms server/, file);
-  }
-  // The README shows the npm commands; until the release a note under Install (removed by the release commit) says
-  // to run the GitHub copy with --sdk-source github instead.
-  const readme = (await docs()).find(([f]) => f === 'README.md')?.[1] ?? '';
-  assert.match(readme, /npm create exponentialcms@latest -- server/);
-  const note = /^> Not on npm yet\b[^\n]*(?:\n>[^\n]*)*/m.exec(readme)?.[0] ?? '';
-  if (note) {
-    assert.match(note, /npx github:se7enxweb\/create-exponentialcms/);
-    assert.match(note, /--sdk-source github/);
+    assert.match(text, /npm create exponentialcms@latest -- server/, file);
   }
 });
 

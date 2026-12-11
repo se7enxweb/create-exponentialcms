@@ -8,7 +8,7 @@ form on product pages, a basket page (`/basket`) and checkout on the payment pro
 `--realtime` use; with any of them it is added once), which gives a signed-in customer their own prices.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --commerce --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --commerce --url http://localhost:8080 --yes
 ```
 
 The site needs the shop on its API contract: the feature set `commerce` of Exponential 6.0.15 or later (products and

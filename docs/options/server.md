@@ -3,9 +3,9 @@
 Exponential 6 in a container for development, with the GraphQL API switched on, in one command:
 
 ```sh
-npx github:se7enxweb/create-exponentialcms server
-npx github:se7enxweb/create-exponentialcms server --engine apache --port 8081 --key-public
-npx github:se7enxweb/create-exponentialcms server --dry-run          # print the commands, run nothing
+npm create exponentialcms@latest -- server
+npm create exponentialcms@latest -- server --engine apache --port 8081 --key-public
+npm create exponentialcms@latest -- server --dry-run          # print the commands, run nothing
 ```
 
 | Option | Default | What it does |

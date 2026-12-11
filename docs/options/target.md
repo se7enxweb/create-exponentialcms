@@ -1,8 +1,8 @@
 # The target directory and the install
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github   # or --dir my-site
-npx github:se7enxweb/create-exponentialcms apps/web --sdk-source github --install
+npm create exponentialcms@latest -- my-site   # or --dir my-site
+npm create exponentialcms@latest -- apps/web --install
 ```
 
 - The directory is created when it is missing. One that exists must be **empty** (a lone `.git` directory is fine, as

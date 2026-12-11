@@ -7,10 +7,10 @@ React or Vue on Vite, a typed query rendered in about ten lines. It is exactly w
 
 ```sh
 # 1. Exponential 6 with Velocity in a container (Docker), the GraphQL API switched on
-npx github:se7enxweb/create-exponentialcms server
+npm create exponentialcms@latest -- server
 
 # 2. A React app (or --framework vue) that reads it
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework react --url http://localhost:8080 --siteaccess site --yes
+npm create exponentialcms@latest -- my-site --framework react --url http://localhost:8080 --siteaccess site --yes
 
 # 3. Run it
 cd my-site
@@ -19,9 +19,6 @@ npm run dev
 ```
 
 Open http://localhost:5173: the page shows the name of the site's front page and the names of the content below it.
-
-> `--sdk-source github` pins the SDK packages to their GitHub commits until they are on npm. After the npm release,
-> step 2 is `npm create exponentialcms@latest my-site -- --framework react --url http://localhost:8080 --siteaccess site --yes`.
 
 ## React
 

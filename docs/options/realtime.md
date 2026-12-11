@@ -8,7 +8,7 @@ For the full-stack starters (`next`, `nuxt`, `sveltekit`, `astro`). Shows the li
 use; with any of them it is added once).
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --realtime --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --realtime --url http://localhost:8080 --yes
 ```
 
 ## How it works

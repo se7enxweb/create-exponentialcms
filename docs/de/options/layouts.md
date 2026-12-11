@@ -8,7 +8,7 @@ Redakteur bearbeitet es live. Fügt `@exponentialcms/layouts`, `@exponentialcms/
 `@exponentialcms/query` hinzu.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --layouts --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --layouts --url http://localhost:8080 --yes
 ```
 
 ## Darstellung

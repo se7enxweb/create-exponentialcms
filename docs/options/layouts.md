@@ -7,7 +7,7 @@ Exponential: a page that a layout rule gives a layout shows its zones and blocks
 Adds `@exponentialcms/layouts`, `@exponentialcms/auth`, `@exponentialcms/write` and `@exponentialcms/query`.
 
 ```sh
-npx github:se7enxweb/create-exponentialcms my-site --sdk-source github --framework next --layouts --url http://localhost:8080 --yes
+npm create exponentialcms@latest -- my-site --framework next --layouts --url http://localhost:8080 --yes
 ```
 
 ## Rendering
