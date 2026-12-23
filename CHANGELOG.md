@@ -5,6 +5,8 @@
 - Fixed: The end-to-end test and the README of a new app use `getVersion()`, which every site's OpenAPI document
   has, instead of `healthReady()`, which a site's own document carries only when it switched on the feature set
   health; the live integration failed against a site that serves its own document without it.
+- Fixed: The SvelteKit layouts starter's `Block.svelte` no longer uses `{@const}`, which Svelte deprecates in runes
+  mode; `svelte-check --fail-on-warnings` failed the typecheck of every new app.
 
 ## 1.0.1 (2026-12-10)
 
