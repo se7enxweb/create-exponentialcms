@@ -64,7 +64,8 @@ npm run codegen:api -- --check     # CI: exit 1 when the file is out of date
 The script tries `<EXPONENTIAL_URL>/api/openapi.json` (the URL given to the wizard when `EXPONENTIAL_URL` is not set)
 for ten seconds and takes the reference document when the site answers anything but an OpenAPI 3 document. A site
 answers only the feature sets it switched on (`rest.ini [ApiOperationSettings] EnabledSetList[]`); a call of another
-set answers 404 or 403 (`ExponentialApiError`).
+set answers 404 or 403 (`ExponentialApiError`). The site's own document holds only those sets too, so a client
+made from it has no `healthReady()` when the site did not switch on health; `getVersion()` is in every document.
 
 `@exponentialcms/codegen` is pinned to the commit `@exponentialcms/api` itself pins, so the client of a new app is
 made exactly as the package's own. CI generates the client from the head of `exponentialcms-api`'s main branch and

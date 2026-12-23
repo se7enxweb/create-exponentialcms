@@ -103,7 +103,7 @@ from an OpenAPI document. It needs no key.
 import { createContentApi } from '${browser ? './exponential-api' : './api'}';
 
 const api = createContentApi({ baseUrl: ${browser ? "import.meta.env['VITE_EXPONENTIAL_URL']" : "process.env['EXPONENTIAL_URL']"} });
-const health = await api.healthReady(); // { status: 'ok', checks: [...] }
+const version = await api.getVersion(); // { api: 1, schemaHash: '...', ... }: every site has it
 \`\`\`
 
 A site answers only the feature sets it switched on (\`rest.ini [ApiOperationSettings] EnabledSetList[]\`) and only

@@ -23,10 +23,9 @@
       {#if parameters['title']}<h2>{parameters['title']}</h2>{/if}
       <ul>
         {#each node.block.items as item (item.id)}
-          {@const href = itemPath(item)}
           <!-- in edit mode a link would navigate away from the field being edited -->
           <li>
-            {#if href && !editable}<a {href}><span {...attributes(item)}>{label(item)}</span></a>{:else}<span {...attributes(item)}>{label(item)}</span>{/if}
+            {#if itemPath(item) && !editable}<a href={itemPath(item)}><span {...attributes(item)}>{label(item)}</span></a>{:else}<span {...attributes(item)}>{label(item)}</span>{/if}
           </li>
         {/each}
       </ul>

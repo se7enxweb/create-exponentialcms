@@ -88,8 +88,8 @@ import { createContentApi, SCHEMA_HASH } from './$module';
 
 export async function apiUsageCheck(baseUrl: string): Promise<string> {
   const api = createContentApi({ baseUrl });
-  const health = await api.healthReady();
-  return \`\${health.status} \${SCHEMA_HASH}\`;
+  const version = await api.getVersion();
+  return \`\${version.schemaHash} \${SCHEMA_HASH}\`;
 }
 EOF
 }
