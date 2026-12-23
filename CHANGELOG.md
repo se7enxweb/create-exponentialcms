@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: The end-to-end test and the README of a new app use `getVersion()`, which every site's OpenAPI document
+  has, instead of `healthReady()`, which a site's own document carries only when it switched on the feature set
+  health; the live integration failed against a site that serves its own document without it.
+
 ## 1.0.1 (2026-12-10)
 
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
